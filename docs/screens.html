@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CODEBREAKERS: NULL PROTOCOL — Screens</title>
+<style>
+  :root{--cyan:#39e6ff;--ink:#dfeef7;--muted:#8fb4c6;--amber:#ffd06a}
+  *{box-sizing:border-box}
+  body{margin:0;background:#04070f;color:var(--ink);font-family:ui-sans-serif,system-ui,"Segoe UI",Roboto,sans-serif}
+  header{padding:38px 30px 22px;background:
+    radial-gradient(1200px 420px at 22% 0%,rgba(31,120,190,.42),transparent 62%),
+    radial-gradient(900px 380px at 78% 10%,rgba(96,42,170,.4),transparent 60%),
+    linear-gradient(#061020,#04070f);border-bottom:1px solid rgba(57,230,255,.18)}
+  .mark{display:flex;align-items:center;gap:12px}
+  .glyph{width:38px;height:38px;border-radius:9px;display:grid;place-items:center;border:1px solid rgba(57,230,255,.55);
+    background:linear-gradient(150deg,rgba(20,120,160,.55),rgba(6,20,40,.6));color:var(--cyan);font-weight:800;font-size:22px}
+  h1{margin:0;font-size:19px;letter-spacing:.16em}
+  h1 small{display:block;font-size:9px;letter-spacing:.3em;color:var(--cyan);margin-top:5px;font-weight:600}
+  header p{max-width:720px;color:var(--muted);font-size:13px;line-height:1.65;margin:18px 0 0}
+  .creds{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+  .cred{font:11px/1.4 ui-monospace,Menlo,Consolas,monospace;border:1px dashed rgba(57,230,255,.35);border-radius:7px;padding:7px 11px;color:#bfefff;background:rgba(6,34,52,.5)}
+  .cred b{color:var(--amber)}
+  main{padding:8px 30px 60px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:20px;margin-top:26px}
+  figure{margin:0;border:1px solid rgba(57,230,255,.2);border-radius:12px;overflow:hidden;background:#07121f;
+    box-shadow:0 16px 40px rgba(0,0,0,.45)}
+  figure img{display:block;width:100%;height:auto;border-bottom:1px solid rgba(57,230,255,.16)}
+  figcaption{padding:12px 14px 15px}
+  figcaption b{display:block;font-size:12px;letter-spacing:.1em;color:#d8f2fb}
+  figcaption span{display:block;margin-top:5px;font-size:11.5px;line-height:1.55;color:var(--muted)}
+  .steps{margin:30px 0 0;padding:20px 22px;border:1px solid rgba(57,230,255,.18);border-radius:12px;background:rgba(6,22,38,.55)}
+  .steps h2{margin:0 0 12px;font-size:12px;letter-spacing:.16em;color:var(--cyan)}
+  .steps ol{margin:0;padding-left:20px;color:var(--muted);font-size:12.5px;line-height:1.9}
+  .steps code{font:11.5px ui-monospace,Menlo,Consolas,monospace;color:#bfefff;background:rgba(8,40,60,.7);padding:2px 6px;border-radius:4px}
+  footer{padding:0 30px 50px;color:#5f7f93;font-size:11px;letter-spacing:.06em}
+</style>
+</head>
+<body>
+<header>
+  <div class="mark">
+    <div class="glyph">C</div>
+    <h1>CODEBREAKERS: NULL PROTOCOL<small>CODEBITE CAMP · PRODUCT SCREENS</small></h1>
+  </div>
+  <p>You don't learn to code. You learn to control the system. These are captured screens from the running full-stack build — Next.js 15 front end, FastAPI + PostgreSQL-backed API, and the sandboxed Python-subset interpreter that turns student code into BYTE's actions.</p>
+  <div class="creds">
+    <span class="cred">STUDENT <b>CB042</b> · <b>2026</b></span>
+    <span class="cred">GAME MASTER <b>ADMIN</b> · <b>1337</b></span>
+    <span class="cred">NO PUBLIC REGISTRATION</span>
+  </div>
+</header>
+
+<main>
+  <div class="grid">
+    <figure>
+      <img src="screens/01-landing.jpg" alt="Landing screen with neon cyberpunk city, ENTER THE SYSTEM headline and the secure access terminal" />
+      <figcaption><b>01 · SECURE ACCESS</b><span>Hero landing on the neon city, access terminal with codename/access code and the no-public-registration notice.</span></figcaption>
+    </figure>
+    <figure>
+      <img src="screens/02-dashboard.jpg" alt="Command Center dashboard with player card, rank, NULL protocol status and next mission" />
+      <figcaption><b>02 · COMMAND CENTER</b><span>Player card, rank progress, NULL threat meter with the 3D holo globe, next mission and live camp broadcast.</span></figcaption>
+    </figure>
+    <figure>
+      <img src="screens/03-mission.jpg" alt="Mission 01 Wake the Robot with the field simulation grid and Monaco code terminal" />
+      <figcaption><b>03 · MISSION PLAY</b><span>Code → action → consequence: the tile world, BYTE, the objective panel, Monaco terminal and system output.</span></figcaption>
+    </figure>
+    <figure>
+      <img src="screens/04-complete.jpg" alt="Protocol restored modal awarding 300 XP" />
+      <figcaption><b>04 · SERVER-VERIFIED COMPLETION</b><span>XP is granted only after the API's allowlist check and its interpreter both confirm the objective.</span></figcaption>
+    </figure>
+    <figure>
+      <img src="screens/05-finale.jpg" alt="Finale screen reading NULL DEFEATED with 8 of 8 protocols recovered" />
+      <figcaption><b>05 · FINALE</b><span>NULL: DEFEATED — protocols recovered 8/8, final rank and experience tallied.</span></figcaption>
+    </figure>
+    <figure>
+      <img src="screens/06-admin-analytics.jpg" alt="Admin analytics with per-mission performance bars, audit log and submission records" />
+      <figcaption><b>06 · GAME MASTER ANALYTICS</b><span>Per-mission performance, immutable audit log and submission records with attempt/fail counts.</span></figcaption>
+    </figure>
+  </div>
+
+  <div class="steps">
+    <h2>RUN IT LOCALLY</h2>
+    <ol>
+      <li><code>cd codebreakers/backend &amp;&amp; uvicorn app:app --host 0.0.0.0 --port 8001</code></li>
+      <li><code>cd codebreakers/web &amp;&amp; npm install</code></li>
+      <li><code>BACKEND_URL=http://127.0.0.1:8001 npm run start</code> (or <code>npm run dev</code>)</li>
+      <li>Open <code>http://localhost:3000</code> and enter with <b>CB042 / 2026</b>.</li>
+    </ol>
+  </div>
+</main>
+
+<footer>CAPTURED FROM THE RUNNING BUILD · 1440×1000 DESKTOP VIEWPORT</footer>
+</body>
+</html>

@@ -1,0 +1,21 @@
+export type Mission = { id:string; num:string; title:string; concept:string; xp:number; target:number; enabled:boolean; sort:number };
+export const fallbackMissions: Mission[] = [
+  {id:"m1",num:"01",title:"WAKE THE ROBOT",concept:"COMMANDS",xp:300,target:120,enabled:true,sort:0},
+  {id:"m2",num:"02",title:"MEMORY CORE",concept:"VARIABLES",xp:400,target:150,enabled:true,sort:1},
+  {id:"m3",num:"03",title:"THE GATE",concept:"CONDITIONALS",xp:500,target:180,enabled:true,sort:2},
+  {id:"m4",num:"04",title:"CLONE PROTOCOL",concept:"LOOPS",xp:600,target:200,enabled:true,sort:3},
+  {id:"m5",num:"05",title:"INVENTORY",concept:"LISTS",xp:600,target:220,enabled:true,sort:4},
+  {id:"m6",num:"06",title:"THE MACHINE",concept:"FUNCTIONS",xp:700,target:260,enabled:true,sort:5},
+  {id:"m7",num:"07",title:"SYSTEM FAILURE",concept:"DEBUGGING",xp:700,target:240,enabled:true,sort:6},
+  {id:"m8",num:"08",title:"NULL",concept:"FINAL PROTOCOL",xp:1000,target:360,enabled:true,sort:7},
+];
+export const missionBrief: Record<string,{desc:string;starter:string;hint:string;goal:string}> = {
+  m1:{desc:"BYTE is offline in a half-lit relay station. Send five forward commands to reach the exit.",starter:"# Five tiles to the exit. One forward() moves one tile.\nforward()\nforward()\nforward()\nforward()\nforward()\n",hint:"Every forward() is one tile. Keep going until BYTE reaches the glowing exit.",goal:"Move BYTE to the exit with five forward() commands."},
+  m2:{desc:"The memory core is empty. Store enough energy to open the sealed gate, then get BYTE across.",starter:"# The gate wants energy = 10\nenergy = 10\nopen_door()\nforward()\nforward()\nforward()\nforward()\nforward()\n",hint:"Variables remember values. Set energy to 10 before you call open_door().",goal:"Set energy = 10, open the door, and reach the exit."},
+  m3:{desc:"The gate only opens when energy reaches five. Collect both cells and make a decision with if.",starter:"energy = 0\nforward()\nforward()\ncollect()\nforward()\ncollect()\nforward()\n# Only open the gate once the cells are collected.\nif energy >= 5:\n    open_door()\nforward()\nforward()\n",hint:"Indent the action under if. BYTE needs two cells before the gate opens.",goal:"Use if energy >= 5: and put open_door() inside the block."},
+  m4:{desc:"Three sentinels guard the bridge. Repeat your attack and movement with a loop.",starter:"for i in range(3):\n    attack()\n    forward()\nforward()\nforward()\n",hint:"A for loop repeats the indented block. range(3) means three passes.",goal:"Use range(3) to repeat attack() and forward()."},
+  m5:{desc:"The cargo cache holds three tools. Collect each into your list, then open the supply door.",starter:"weapons = []\ncollect()\nforward()\ncollect()\nforward()\ncollect()\nforward()\nforward()\nopen_door()\nforward()\nforward()\n",hint:"Lists keep items together. Add each item with weapons.append('item').",goal:"Create an empty weapons list, append three tools, then open_door()."},
+  m6:{desc:"Three pylons line the corridor. Charge each one, open the core door, then walk BYTE out.",starter:"def charge_pylon():\n    charge()\n\ncharge_pylon()\nforward()\ncharge_pylon()\nforward()\ncharge_pylon()\nopen_door()\nforward()\nforward()\nforward()\nforward()\n",hint:"A function is a reusable action. Define it with def, then call it by name.",goal:"Define a function that charges a pylon, call it, and open_door()."},
+  m7:{desc:"NULL corrupted the gate script. Read the condition, fix the broken syntax, and restore the path.",starter:"energy = 10\nif energy >= 5\n    open_door()\nforward()\nforward()\nforward()\nforward()\n",hint:"A Python if line ends with a colon. Its action must be indented beneath it.",goal:"Repair the if block and reach the exit."},
+  m8:{desc:"NULL CORE detected. Bring every skill: a loop, a collected power cell, a sentinel attack, and a gate override.",starter:"# NULL is watching. Two sentinels guard the core.\nenergy = 0\nfor step in range(2):\n    forward()\n    attack()\n    collect()\n\n# TODO: your move — open the core gate once energy is high enough,\n# then walk BYTE the rest of the way to NULL.\n",hint:"Two sentinels guard the core. Clear both, collect the cells, then open the gate with if energy >= 6: and walk to NULL.",goal:"Clear both sentinels, collect the energy, open the core gate, and reach NULL."},
+};

@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CODEBREAKERS: NULL PROTOCOL</title>
+<meta name="description" content="Enter the system. Break the code. Find NULL. A CodeBite Camp coding adventure.">
+<style>
+:root{
+  --bg:#04060a; --bg2:#070b12; --panel:#0a0f16; --panel2:#0d141f; --panel3:#101a28;
+  --line:#1b2836; --line2:#24364a;
+  --cyan:#22d3ee; --cyan2:#67e8f9; --cyan-dim:#0e3a44;
+  --red:#ff3b5c; --amber:#fbbf24; --green:#34d399;
+  --text:#e8f2f9; --dim:#8aa3b5; --dim2:#5c7285;
+  --mono:ui-monospace,'Cascadia Code','JetBrains Mono',Menlo,Consolas,monospace;
+  --sans:'Segoe UI',system-ui,-apple-system,Roboto,'Helvetica Neue',Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);min-height:100vh;overflow-x:hidden;
+  background-image:
+    linear-gradient(rgba(34,211,238,.035) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(34,211,238,.035) 1px,transparent 1px),
+    radial-gradient(900px 500px at 80% -10%,rgba(34,211,238,.07),transparent 60%),
+    radial-gradient(700px 500px at 10% 110%,rgba(255,59,92,.05),transparent 60%);
+  background-size:44px 44px,44px 44px,auto,auto;}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:9990;opacity:.5;
+  background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(0,0,0,.10) 3px 4px);}
+body.reduced *,body.reduced *::before,body.reduced *::after{animation-duration:.001s!important;transition-duration:.001s!important}
+::selection{background:var(--cyan);color:#001318}
+button{font-family:inherit;cursor:pointer}
+input,textarea,select{font-family:inherit}
+a{color:var(--cyan2)}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+
+/* ---------- generic ---------- */
+.view{display:none;min-height:100vh;padding-bottom:96px}
+.view.active{display:block;animation:fadeUp .45s ease both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.mono{font-family:var(--mono)}
+.dim{color:var(--dim)} .cyan{color:var(--cyan)} .red{color:var(--red)} .amber{color:var(--amber)} .green{color:var(--green)}
+.btn{display:inline-flex;align-items:center;gap:8px;background:transparent;color:var(--cyan2);
+  border:1px solid var(--cyan);padding:11px 22px;font-family:var(--mono);font-size:13px;letter-spacing:.14em;
+  text-transform:uppercase;position:relative;transition:.18s;background:rgba(34,211,238,.05)}
+.btn:hover{background:rgba(34,211,238,.16);box-shadow:0 0 18px rgba(34,211,238,.35);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn.solid{background:var(--cyan);color:#001318;font-weight:700}
+.btn.solid:hover{background:var(--cyan2)}
+.btn.danger{border-color:var(--red);color:#ffb3c0;background:rgba(255,59,92,.06)}
+.btn.danger:hover{background:rgba(255,59,92,.16);box-shadow:0 0 18px rgba(255,59,92,.3)}
+.btn.ghost{border-color:var(--line2);color:var(--dim)}
+.btn.ghost:hover{color:var(--text);border-color:var(--dim)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+.btn.sm{padding:7px 14px;font-size:11px}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);position:relative;padding:20px}
+.card::before,.card::after{content:"";position:absolute;width:14px;height:14px;border:1px solid var(--cyan);opacity:.7}
+.card::before{top:-1px;left:-1px;border-right:none;border-bottom:none}
+.card::after{bottom:-1px;right:-1px;border-left:none;border-top:none}
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.16em;padding:3px 8px;border:1px solid var(--line2);color:var(--dim);text-transform:uppercase}
+.tag.cyan{border-color:var(--cyan);color:var(--cyan2)}
+.tag.red{border-color:var(--red);color:#ffb3c0}
+.tag.amber{border-color:var(--amber);color:var(--amber)}
+.h-title{font-family:var(--mono);letter-spacing:.22em;text-transform:uppercase;font-size:12px;color:var(--cyan2)}
+.bar{height:8px;background:#0a141d;border:1px solid var(--line);overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#0e7490,var(--cyan));transition:width .6s ease}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:18px}
+@media(max-width:900px){.grid3,.grid4{grid-template-columns:1fr 1fr}.grid2{grid-template-columns:1fr}}
+@media(max-width:560px){.grid3,.grid4{grid-template-columns:1fr}}
+.stat-num{font-family:var(--mono);font-size:30px;color:var(--text)}
+.stat-lbl{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--dim);text-transform:uppercase;margin-top:4px}
+
+/* ---------- HUD ---------- */
+.hud{position:sticky;top:0;z-index:500;background:rgba(4,6,10,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.hud-in{max-width:1180px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:18px}
+.logo{font-family:var(--mono);font-weight:700;letter-spacing:.12em;font-size:15px;color:var(--text);background:none;border:none;text-align:left}
+.logo b{color:var(--cyan)}
+.logo small{display:block;font-size:9px;color:var(--dim);letter-spacing:.3em;font-weight:400}
+.nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.nav button{background:none;border:1px solid transparent;color:var(--dim);font-family:var(--mono);font-size:11px;letter-spacing:.12em;padding:8px 11px;text-transform:uppercase;transition:.15s}
+.nav button:hover{color:var(--text)}
+.nav button.on{color:var(--cyan2);border-color:var(--cyan-dim);background:rgba(34,211,238,.07)}
+.hud-xp{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:11px;color:var(--dim)}
+.hud-xp .bar{width:110px}
+.icon-btn{background:none;border:1px solid var(--line2);color:var(--dim);width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;transition:.15s}
+.icon-btn:hover{color:var(--cyan2);border-color:var(--cyan)}
+.bottomnav{display:none}
+@media(max-width:900px){
+  .nav{display:none}
+  .bottomnav{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:600;background:rgba(4,6,10,.94);border-top:1px solid var(--line);backdrop-filter:blur(10px)}
+  .bottomnav button{flex:1;background:none;border:none;color:var(--dim);font-family:var(--mono);font-size:9px;letter-spacing:.1em;padding:10px 2px 12px;text-transform:uppercase}
+  .bottomnav button.on{color:var(--cyan2)}
+  .bottomnav button span{display:block;font-size:16px;margin-bottom:2px}
+  .view{padding-bottom:110px}
+}
+
+/* ---------- landing / login ---------- */
+.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 20px;position:relative}
+.hero .kicker{font-family:var(--mono);letter-spacing:.4em;font-size:11px;color:var(--dim);text-transform:uppercase}
+.hero h1{font-size:clamp(38px,8vw,84px);letter-spacing:.06em;line-height:1.02;margin:18px 0 6px;font-weight:800}
+.hero h1 .np{color:var(--cyan);text-shadow:0 0 26px rgba(34,211,238,.55)}
+.hero .tagline{font-size:clamp(15px,2.4vw,20px);color:var(--dim);max-width:640px;margin:14px auto 8px}
+.hero .tag2{font-family:var(--mono);font-size:12px;letter-spacing:.2em;color:var(--cyan2);text-transform:uppercase}
+.hero .cta{margin-top:34px;display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.hero .statusline{margin-top:44px;font-family:var(--mono);font-size:11px;color:var(--dim2);letter-spacing:.14em}
+.blink{animation:blink 1.1s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.pulse-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 10px var(--red);animation:pulse 1.6s infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.5);opacity:.5}}
+.login-box{max-width:440px;margin:0 auto}
+.field{margin-bottom:16px}
+.field label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--dim);text-transform:uppercase;margin-bottom:7px}
+.field input,.field select,.field textarea{width:100%;background:#050a10;border:1px solid var(--line2);color:var(--text);padding:13px 14px;font-family:var(--mono);font-size:15px;letter-spacing:.08em;transition:.15s}
+.field input:focus,.field textarea:focus{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan),0 0 16px rgba(34,211,238,.2);outline:none}
+.demo-creds{font-family:var(--mono);font-size:11px;color:var(--dim);border:1px dashed var(--line2);padding:12px 14px;line-height:1.9;margin-top:18px}
+.demo-creds b{color:var(--cyan2)}
+.authlog{font-family:var(--mono);font-size:12px;color:var(--dim);line-height:2;min-height:96px;margin:14px 0}
+.authlog .ok{color:var(--green)} .authlog .bad{color:var(--red)}
+
+/* ---------- cinematic ---------- */
+.cine{min-height:100vh;background:#000;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.cine-lines{font-family:var(--mono);text-align:center;padding:20px;max-width:760px}
+.cine-line{font-size:clamp(16px,3.4vw,26px);letter-spacing:.18em;color:#cfe8f2;opacity:0;transform:translateY(8px);transition:.6s;margin:14px 0;text-transform:uppercase}
+.cine-line.show{opacity:1;transform:none}
+.cine-line.big{font-size:clamp(30px,7vw,58px);font-weight:800;color:#fff}
+.cine-line.null{color:var(--red);text-shadow:3px 0 var(--cyan),-3px 0 var(--red);animation:glitch .18s infinite}
+@keyframes glitch{0%{transform:translate(0)}25%{transform:translate(-2px,1px)}50%{transform:translate(2px,-1px)}75%{transform:translate(-1px,-1px)}100%{transform:translate(1px,1px)}}
+.cine-skip{position:absolute;bottom:26px;right:26px}
+
+/* ---------- home ---------- */
+.home-hero{padding:34px 0 8px}
+.home-title{font-size:clamp(30px,6vw,58px);font-weight:800;letter-spacing:.05em;line-height:1.05}
+.home-title .np{color:var(--cyan)}
+.sysgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:22px 0}
+@media(max-width:800px){.sysgrid{grid-template-columns:1fr}}
+.banner{display:none;align-items:center;gap:12px;border:1px solid var(--red);background:rgba(255,59,92,.09);padding:13px 16px;margin:18px 0;font-family:var(--mono);font-size:13px}
+.banner.show{display:flex;animation:fadeUp .4s both}
+.banner.cyan{border-color:var(--cyan);background:rgba(34,211,238,.08)}
+.chaos-banner{display:none;align-items:center;gap:12px;border:1px solid var(--amber);background:rgba(251,191,36,.1);padding:12px 16px;margin:14px 0;font-family:var(--mono);font-size:13px;color:var(--amber)}
+.chaos-banner.show{display:flex;animation:fadeUp .3s both}
+.hidden-terminal{position:fixed;left:14px;bottom:14px;width:10px;height:10px;border-radius:50%;background:var(--cyan);opacity:.25;z-index:400;border:none;animation:pulse 2.4s infinite}
+.hidden-terminal:hover{opacity:1}
+
+/* ---------- missions ---------- */
+.mission-card{cursor:pointer;transition:.18s}
+.mission-card:hover{border-color:var(--cyan);transform:translateY(-3px);box-shadow:0 8px 30px rgba(34,211,238,.12)}
+.mission-card.locked{opacity:.45;cursor:not-allowed}
+.mission-card.locked:hover{transform:none;border-color:var(--line)}
+.mission-card .num{font-family:var(--mono);font-size:34px;color:var(--cyan);opacity:.9}
+.mission-card h3{font-size:19px;letter-spacing:.04em;margin:6px 0 8px}
+.mission-card p{color:var(--dim);font-size:13.5px;line-height:1.55;min-height:42px}
+.mission-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+
+/* ---------- mission play ---------- */
+.play-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:18px;align-items:start}
+@media(max-width:980px){.play-grid{grid-template-columns:1fr}}
+.world-wrap{background:#02040a;border:1px solid var(--line);padding:10px;position:relative}
+.world-wrap canvas{width:100%;height:auto;display:block;image-rendering:auto}
+.world-hud{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--dim);padding:8px 4px 2px;letter-spacing:.1em}
+.briefing{font-size:14.5px;line-height:1.65;color:#cfe0ec}
+.briefing .byte{border-left:3px solid var(--cyan);padding:10px 14px;background:rgba(34,211,238,.05);margin:12px 0;font-family:var(--mono);font-size:13px;line-height:1.7}
+.briefing .byte b{color:var(--cyan2)}
+.briefing .null{border-left:3px solid var(--red);padding:10px 14px;background:rgba(255,59,92,.06);margin:12px 0;font-family:var(--mono);font-size:13px;line-height:1.7}
+.briefing .null b{color:#ffb3c0}
+.objective{border:1px solid var(--cyan-dim);background:rgba(34,211,238,.05);padding:12px 14px;font-family:var(--mono);font-size:13px;line-height:1.6}
+.editor-panel{background:#050a10;border:1px solid var(--line)}
+.editor-head{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--dim);text-transform:uppercase}
+.editor-head .dots{display:flex;gap:6px}
+.editor-head .dots i{width:9px;height:9px;border-radius:50%;display:block}
+.editor-body{display:flex;min-height:230px;max-height:340px}
+.gutter{font-family:var(--mono);font-size:13px;line-height:1.55;color:var(--dim2);text-align:right;padding:12px 10px 12px 14px;user-select:none;border-right:1px solid var(--line);overflow:hidden;white-space:pre}
+.code-wrap{position:relative;flex:1;overflow:hidden}
+.code-wrap pre,.code-wrap textarea{font-family:var(--mono);font-size:13.5px;line-height:1.55;padding:12px 14px;white-space:pre;overflow:auto}
+.code-wrap pre{position:absolute;inset:0;pointer-events:none;color:#d7e6f2;margin:0}
+.code-wrap textarea{position:relative;width:100%;height:100%;min-height:230px;background:transparent;border:none;outline:none;resize:vertical;color:transparent;caret-color:var(--cyan)}
+.code-wrap textarea::selection{background:rgba(34,211,238,.28)}
+.tok-kw{color:#7dd3fc}.tok-num{color:#fbbf24}.tok-str{color:#86efac}.tok-com{color:#5c7285;font-style:italic}.tok-fn{color:#67e8f9}
+.editor-actions{display:flex;gap:10px;padding:12px 14px;border-top:1px solid var(--line);flex-wrap:wrap;align-items:center}
+.console{background:#02040a;border:1px solid var(--line);margin-top:18px}
+.console-head{padding:9px 14px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11px;letter-spacing:.16em;color:var(--dim);text-transform:uppercase;display:flex;justify-content:space-between}
+.console-body{font-family:var(--mono);font-size:12.5px;line-height:1.75;padding:12px 14px;min-height:130px;max-height:220px;overflow-y:auto;color:#a9c4d6}
+.console-body .sys::before{content:"> ";color:var(--cyan)}
+.console-body .byte{color:var(--cyan2)}
+.console-body .byte::before{content:"BYTE: ";color:var(--cyan);font-weight:700}
+.console-body .err{color:#ffb3c0}
+.console-body .err::before{content:"✕ ";color:var(--red)}
+.console-body .ok{color:#a7f3d0}
+.console-body .ok::before{content:"✓ ";color:var(--green)}
+.console-body .warn{color:#fde68a}
+.mission-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.timer{font-family:var(--mono);font-size:15px;color:var(--amber);letter-spacing:.1em}
+.paused-overlay{position:absolute;inset:0;background:rgba(2,4,8,.88);display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;z-index:5;text-align:center;padding:20px}
+.paused-overlay.show{display:flex}
+
+/* ---------- map ---------- */
+.map-wrap{position:relative;max-width:860px;margin:0 auto}
+.map-node{cursor:pointer}
+.map-node text{font-family:var(--mono);font-size:11px;letter-spacing:.1em;fill:var(--dim)}
+.map-node.done text{fill:var(--cyan2)}
+.map-node.current text{fill:#fff}
+.map-node.locked{opacity:.4;cursor:not-allowed}
+.map-node circle.core{fill:#0a141d;stroke:var(--line2);stroke-width:1.5}
+.map-node.done circle.core{stroke:var(--cyan);fill:rgba(34,211,238,.12)}
+.map-node.current circle.core{stroke:#fff;fill:rgba(34,211,238,.25);animation:pulse 1.8s infinite}
+.map-link{stroke:var(--line2);stroke-width:1.5;stroke-dasharray:5 5}
+.map-link.done{stroke:var(--cyan);stroke-dasharray:none}
+
+/* ---------- profile / leaderboard / achievements ---------- */
+.profile-head{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.avatar{width:92px;height:92px;border:1px solid var(--cyan);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:30px;color:var(--cyan2);background:radial-gradient(circle at 50% 35%,rgba(34,211,238,.18),transparent 70%),#050a10;position:relative}
+.avatar::after{content:"";position:absolute;inset:-6px;border:1px dashed var(--cyan-dim)}
+table.lb{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:13px}
+table.lb th{text-align:left;color:var(--dim);font-size:10px;letter-spacing:.18em;padding:10px 12px;border-bottom:1px solid var(--line2);text-transform:uppercase}
+table.lb td{padding:11px 12px;border-bottom:1px solid var(--line)}
+table.lb tr.me td{background:rgba(34,211,238,.08);color:var(--cyan2)}
+table.lb tr:hover td{background:rgba(34,211,238,.04)}
+.rank-pips{display:flex;gap:4px;flex-wrap:wrap;margin-top:10px}
+.rank-pips span{font-family:var(--mono);font-size:9px;letter-spacing:.1em;padding:4px 7px;border:1px solid var(--line2);color:var(--dim2)}
+.rank-pips span.hit{border-color:var(--cyan);color:var(--cyan2);background:rgba(34,211,238,.08)}
+.ach-card{text-align:center;padding:22px 14px;transition:.18s}
+.ach-card .ico{font-size:34px;margin-bottom:10px;filter:grayscale(1);opacity:.35}
+.ach-card.unlocked .ico{filter:none;opacity:1}
+.ach-card.unlocked{border-color:var(--cyan-dim)}
+.ach-card h4{font-family:var(--mono);font-size:13px;letter-spacing:.1em;margin-bottom:6px}
+.ach-card p{font-size:12.5px;color:var(--dim);line-height:1.5}
+.ach-card .when{font-family:var(--mono);font-size:10px;color:var(--green);margin-top:8px}
+
+/* ---------- developer ---------- */
+.dev-stage{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px}
+.dev-card{max-width:920px;width:100%;transition:transform .25s ease;transform-style:preserve-3d}
+.dev-id{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--dim);text-transform:uppercase}
+.dev-name{font-size:clamp(30px,6vw,54px);font-weight:800;letter-spacing:.03em;margin:8px 0 2px}
+.dev-role{color:var(--cyan2);font-family:var(--mono);font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+.skill-chip{display:inline-block;border:1px solid var(--line2);padding:6px 12px;font-family:var(--mono);font-size:11px;margin:4px 6px 4px 0;color:#cfe0ec}
+.proj{border:1px solid var(--line);padding:16px;margin:10px 0;background:rgba(255,255,255,.02);transition:.18s}
+.proj:hover{border-color:var(--cyan)}
+.proj h4{font-family:var(--mono);font-size:14px;color:var(--cyan2);margin-bottom:5px}
+.proj p{font-size:13.5px;color:var(--dim);line-height:1.6}
+.quote{font-size:clamp(17px,2.6vw,23px);line-height:1.55;color:#e8f2f9;border-left:3px solid var(--cyan);padding:6px 0 6px 18px;margin:22px 0;font-style:italic}
+.dev-progress{width:min(520px,90vw);margin:18px auto}
+.dev-progress .bar{height:12px}
+
+/* ---------- admin ---------- */
+table.admin{width:100%;border-collapse:collapse;font-size:13px}
+table.admin th{text-align:left;color:var(--dim);font-family:var(--mono);font-size:10px;letter-spacing:.16em;padding:9px 10px;border-bottom:1px solid var(--line2);text-transform:uppercase}
+table.admin td{padding:9px 10px;border-bottom:1px solid var(--line)}
+.pill{font-family:var(--mono);font-size:10px;padding:3px 8px;border:1px solid var(--line2)}
+.pill.on{border-color:var(--green);color:var(--green)} .pill.off{border-color:var(--red);color:#ffb3c0}
+.admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
+@media(max-width:900px){.admin-grid{grid-template-columns:1fr}}
+.switch{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;color:var(--dim);cursor:pointer}
+.switch input{accent-color:var(--cyan);width:16px;height:16px}
+
+/* ---------- overlays / toast / modal ---------- */
+.overlay{position:fixed;inset:0;background:rgba(2,4,8,.9);backdrop-filter:blur(6px);z-index:900;display:none;align-items:center;justify-content:center;padding:20px}
+.overlay.show{display:flex}
+.modal{max-width:560px;width:100%;background:linear-gradient(180deg,var(--panel3),var(--panel));border:1px solid var(--cyan-dim);padding:34px 30px;text-align:center;animation:fadeUp .4s both;position:relative;max-height:88vh;overflow-y:auto}
+.modal::before{content:"";position:absolute;top:-1px;left:-1px;width:18px;height:18px;border-top:2px solid var(--cyan);border-left:2px solid var(--cyan)}
+.modal::after{content:"";position:absolute;bottom:-1px;right:-1px;width:18px;height:18px;border-bottom:2px solid var(--cyan);border-right:2px solid var(--cyan)}
+.modal h2{font-size:30px;letter-spacing:.06em;margin:10px 0}
+.modal .xp-big{font-family:var(--mono);font-size:40px;color:var(--cyan2);margin:10px 0}
+#toasts{position:fixed;right:18px;bottom:18px;z-index:950;display:flex;flex-direction:column;gap:10px;max-width:min(360px,90vw)}
+.toast{background:var(--panel3);border:1px solid var(--cyan);padding:14px 16px;font-family:var(--mono);font-size:12.5px;line-height:1.6;animation:slideIn .35s both;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+.toast.red{border-color:var(--red)} .toast.amber{border-color:var(--amber)}
+.toast b{letter-spacing:.12em}
+@keyframes slideIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
+.egg{font-family:var(--mono);text-align:center;line-height:2}
+.egg .big{font-size:22px;color:var(--cyan2);letter-spacing:.14em}
+.section-head{margin:30px 0 16px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.section-head h2{font-size:24px;letter-spacing:.05em}
+.section-head .sub{font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.16em;text-transform:uppercase}
+.footer-note{text-align:center;font-family:var(--mono);font-size:10px;color:var(--dim2);letter-spacing:.18em;padding:34px 0 10px;text-transform:uppercase}
+.final-stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:20px 0;text-align:left}
+@media(max-width:560px){.final-stats{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<!-- ================= HUD (in-game) ================= -->
+<header class="hud" id="hud" style="display:none">
+  <div class="hud-in">
+    <button class="logo" id="logoBtn" aria-label="Command Center">CODE<b>BREAKERS</b><small>NULL PROTOCOL</small></button>
+    <div class="hud-xp" id="hudXp" title="Experience points">
+      <span id="hudRank">RECRUIT</span>
+      <span class="bar"><i id="hudXpBar" style="width:0%"></i></span>
+      <span id="hudXpNum">0 XP</span>
+    </div>
+    <nav class="nav" id="topNav" aria-label="Main navigation"></nav>
+    <button class="icon-btn" id="soundBtn" aria-label="Toggle sound" title="Sound">♪</button>
+    <button class="icon-btn" id="logoutBtn" aria-label="Log out" title="Log out">⏻</button>
+  </div>
+</header>
+<nav class="bottomnav" id="bottomNav" aria-label="Mobile navigation"></nav>
+
+<!-- ================= LANDING ================= -->
+<section class="view" id="view-landing">
+  <div class="hero">
+    <div class="kicker">CODEBITE CAMP // SECURE CHANNEL</div>
+    <h1>CODEBREAKERS<br><span class="np">NULL PROTOCOL</span></h1>
+    <p class="tagline">“You don’t learn to code. You learn to control the system.”</p>
+    <div class="tag2">Enter the system. Break the code. Find NULL.</div>
+    <div class="cta">
+      <button class="btn solid" id="enterBtn">▶ Enter System</button>
+      <button class="btn" id="landingDevBtn">Meet the Developer</button>
+    </div>
+    <div class="statusline"><span class="pulse-dot"></span>&nbsp; SYSTEM STATUS: <span class="red">COMPROMISED</span> &nbsp;·&nbsp; THREAT LEVEL: <span class="red">HIGH</span> &nbsp;·&nbsp; YEAR 2026</div>
+    <div class="footer-note">Exclusive to registered CodeBite Camp students · No public registration</div>
+  </div>
+</section>
+
+<!-- ================= LOGIN ================= -->
+<section class="view" id="view-login">
+  <div class="hero" style="min-height:100vh">
+    <div class="login-box card">
+      <div class="h-title">CODEBITE CAMP — SECURE SYSTEM</div>
+      <h2 style="font-size:26px;margin:10px 0 4px;letter-spacing:.05em">IDENTIFICATION REQUIRED</h2>
+      <p class="dim" style="font-size:13px;margin-bottom:20px">This terminal is restricted to registered Codebreakers.</p>
+      <div class="field">
+        <label for="loginId">Codename / Student ID</label>
+        <input id="loginId" type="text" placeholder="e.g. CB042" autocomplete="off" autocapitalize="characters">
+      </div>
+      <div class="field">
+        <label for="loginCode">Access Code</label>
+        <input id="loginCode" type="password" placeholder="••••" autocomplete="off">
+      </div>
+      <button class="btn solid" id="loginBtn" style="width:100%;justify-content:center">Enter System</button>
+      <div class="authlog" id="authLog" aria-live="polite"></div>
+      <div class="demo-creds">
+        <b>DEMO ACCESS</b> (camp build)<br>
+        Student → ID: <b>CB042</b> · Code: <b>2026</b><br>
+        Admin → ID: <b>ADMIN</b> · Code: <b>1337</b><br>
+        Any ID like <b>CB001</b> + code <b>2026</b> also works.
+      </div>
+      <button class="btn ghost sm" id="backLandingBtn" style="margin-top:16px">← Back</button>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CINEMATIC ================= -->
+<section class="view" id="view-cinematic" style="background:#000">
+  <div class="cine">
+    <div class="cine-lines" id="cineLines"></div>
+    <button class="btn ghost sm cine-skip" id="cineSkip">Skip ▸▸</button>
+  </div>
+</section>
+
+<!-- ================= COMMAND CENTER ================= -->
+<section class="view" id="view-home">
+  <div class="wrap">
+    <div class="banner" id="announceBanner"><span>⚠</span><span id="announceText"></span><button class="btn ghost sm" id="announceClose" style="margin-left:auto">Dismiss</button></div>
+    <div class="home-hero">
+      <div class="h-title" id="homeWelcome">WELCOME, CODEBREAKER</div>
+      <h1 class="home-title">NULL <span class="np">PROTOCOL</span></h1>
+      <p class="dim" style="max-width:620px;line-height:1.65;margin-top:10px">The system is locked. NULL scattered its security protocols across the simulated world. Recover them. Find NULL. <span class="cyan">Your code is the key.</span></p>
+    </div>
+    <div class="sysgrid">
+      <div class="card">
+        <div class="h-title">System Status</div>
+        <div class="stat-num" style="margin:8px 0">78%</div>
+        <div class="bar"><i style="width:78%"></i></div>
+        <div class="stat-lbl">Integrity — compromised</div>
+      </div>
+      <div class="card">
+        <div class="h-title">Threat Level</div>
+        <div class="stat-num red" style="margin:8px 0">HIGH</div>
+        <div class="stat-lbl">Entity NULL — active in sector 4</div>
+      </div>
+      <div class="card">
+        <div class="h-title">Protocols Recovered</div>
+        <div class="stat-num cyan" style="margin:8px 0" id="homeProtocols">0 / 8</div>
+        <div class="bar"><i id="homeProtocolsBar" style="width:0%"></i></div>
+        <div class="stat-lbl" id="homeNext">Next: Mission 01</div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="h-title">Continue Mission</div>
+        <h3 id="homeContinueTitle" style="font-size:22px;margin:10px 0 6px">Mission 01 — WAKE THE ROBOT</h3>
+        <p class="dim" id="homeContinueDesc" style="font-size:13.5px;line-height:1.6">BYTE is offline. Wake him up with your first commands.</p>
+        <button class="btn solid" id="homeContinueBtn" style="margin-top:16px">▶ Resume</button>
+      </div>
+      <div class="card">
+        <div class="h-title">Your Identity</div>
+        <div style="display:flex;gap:16px;align-items:center;margin-top:14px">
+          <div class="avatar" id="homeAvatar">CB</div>
+          <div>
+            <div class="mono" style="font-size:17px" id="homeName">TAWSIF</div>
+            <div class="mono dim" style="font-size:11px;letter-spacing:.14em" id="homeId">CODEBREAKER #042</div>
+            <div style="margin-top:8px"><span class="tag cyan" id="homeRank">RECRUIT</span> <span class="tag" id="homeXp">0 XP</span></div>
+          </div>
+        </div>
+        <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn sm" data-goto="missions">Missions</button>
+          <button class="btn sm" data-goto="map">System Map</button>
+          <button class="btn sm" data-goto="leaderboard">Leaderboard</button>
+          <button class="btn sm" data-goto="developer">Developer Archive</button>
+        </div>
+      </div>
+    </div>
+    <div class="footer-note">NULL PROTOCOL v2.6 · CODEBITE CAMP INTERNAL NETWORK</div>
+  </div>
+</section>
+
+<!-- ================= MISSIONS LIST ================= -->
+<section class="view" id="view-missions">
+  <div class="wrap">
+    <div class="section-head"><h2>MISSIONS</h2><span class="sub">Recover the protocols · 08 total</span></div>
+    <div class="grid3" id="missionGrid"></div>
+  </div>
+</section>
+
+<!-- ================= MISSION PLAY ================= -->
+<section class="view" id="view-mission">
+  <div class="wrap">
+    <div class="mission-top">
+      <button class="btn ghost sm" id="missionBack">← Missions</button>
+      <div>
+        <div class="h-title" id="playKicker">MISSION 01</div>
+        <h2 id="playTitle" style="font-size:26px;letter-spacing:.04em">WAKE THE ROBOT</h2>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+        <span class="tag cyan" id="playConcept">COMMANDS</span>
+        <span class="timer" id="playTimer">00:00</span>
+        <span class="tag" id="playAttempts">ATTEMPTS 0</span>
+      </div>
+    </div>
+    <div class="chaos-banner" id="chaosBanner"><span>⚠ SYSTEM ANOMALY</span><span id="chaosText"></span></div>
+    <div class="play-grid">
+      <div>
+        <div class="card" style="margin-bottom:18px">
+          <div class="h-title">Briefing</div>
+          <div class="briefing" id="playBriefing"></div>
+          <div class="objective" id="playObjective"></div>
+        </div>
+        <div class="world-wrap">
+          <div class="world-hud"><span id="worldSector">SECTOR: ENTRY NODE</span><span id="worldState">BYTE: OFFLINE</span></div>
+          <canvas id="worldCanvas" width="576" height="480"></canvas>
+          <div class="paused-overlay" id="pausedOverlay">
+            <div class="h-title red">SYSTEM PAUSED</div>
+            <p class="dim" style="font-size:13px">The Game Master has paused the simulation.</p>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="editor-panel">
+          <div class="editor-head">
+            <span class="dots"><i style="background:#ff3b5c"></i><i style="background:#fbbf24"></i><i style="background:#34d399"></i></span>
+            <span>CODE TERMINAL — mission.py</span>
+            <span style="margin-left:auto" id="editorMeta">PYTHON SUBSET</span>
+          </div>
+          <div class="editor-body">
+            <div class="gutter" id="gutter">1</div>
+            <div class="code-wrap">
+              <pre id="codeHi" aria-hidden="true"></pre>
+              <textarea id="codeEditor" spellcheck="false" aria-label="Code editor" wrap="off"></textarea>
+            </div>
+          </div>
+          <div class="editor-actions">
+            <button class="btn solid sm" id="runBtn">▶ Run Code</button>
+            <button class="btn sm" id="submitBtn">Submit Protocol</button>
+            <button class="btn ghost sm" id="resetBtn">Reset</button>
+            <button class="btn ghost sm" id="hintBtn">? Hint</button>
+            <span class="mono dim" style="font-size:10px;margin-left:auto" id="hintCount"></span>
+          </div>
+        </div>
+        <div class="console">
+          <div class="console-head"><span>SYSTEM OUTPUT</span><span id="consoleState">IDLE</span></div>
+          <div class="console-body" id="consoleBody" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= MAP ================= -->
+<section class="view" id="view-map">
+  <div class="wrap">
+    <div class="section-head"><h2>SYSTEM MAP</h2><span class="sub">Simulated world · NULL CORE at the top</span></div>
+    <div class="card map-wrap"><div id="mapSvg"></div></div>
+    <p class="dim mono" style="font-size:11px;text-align:center;margin-top:14px;letter-spacing:.12em">CLICK A NODE TO JUMP TO ITS MISSION</p>
+  </div>
+</section>
+
+<!-- ================= PROFILE ================= -->
+<section class="view" id="view-profile">
+  <div class="wrap">
+    <div class="section-head"><h2>PROFILE</h2><span class="sub">Codebreaker identity file</span></div>
+    <div id="profileBody"></div>
+  </div>
+</section>
+
+<!-- ================= LEADERBOARD ================= -->
+<section class="view" id="view-leaderboard">
+  <div class="wrap">
+    <div class="section-head"><h2>LEADERBOARD</h2><span class="sub">Hall of Codebreakers · live standings</span></div>
+    <div class="grid4" id="lbCategories" style="margin-bottom:18px"></div>
+    <div class="card" style="overflow-x:auto"><table class="lb" id="lbTable"></table></div>
+  </div>
+</section>
+
+<!-- ================= ACHIEVEMENTS ================= -->
+<section class="view" id="view-achievements">
+  <div class="wrap">
+    <div class="section-head"><h2>ACHIEVEMENTS</h2><span class="sub" id="achCount">0 / 10 unlocked</span></div>
+    <div class="grid3" id="achGrid"></div>
+  </div>
+</section>
+
+<!-- ================= DEVELOPER ================= -->
+<section class="view" id="view-developer" style="background:#000">
+  <div class="dev-stage" id="devStage"></div>
+</section>
+
+<!-- ================= ADMIN ================= -->
+<section class="view" id="view-admin">
+  <div class="wrap">
+    <div class="section-head"><h2>ADMIN — GAME CONTROL</h2><span class="sub">CodeBite Camp organizers only</span></div>
+    <div id="adminBody"></div>
+  </div>
+</section>
+
+<!-- ================= FINAL ================= -->
+<section class="view" id="view-final" style="background:#000">
+  <div class="hero">
+    <div class="kicker">SYSTEM RESTORED</div>
+    <h1 style="font-size:clamp(34px,7vw,68px)">NULL: <span class="np">DEFEATED</span></h1>
+    <p class="tagline">“You entered without knowing how to code.<br>You leave knowing how to make machines obey your ideas.”</p>
+    <div class="card" style="max-width:560px;width:100%;text-align:left;margin-top:10px">
+      <div class="h-title">Codebreaker Profile</div>
+      <div class="final-stats" id="finalStats"></div>
+    </div>
+    <div class="cta">
+      <button class="btn solid" id="finalLbBtn">Hall of Codebreakers</button>
+      <button class="btn" id="finalReplayBtn">Free Play — Replay Missions</button>
+    </div>
+    <div class="statusline">MISSION COMPLETE. <span class="cyan">WELCOME TO THE HALL, SYSTEM ARCHITECT.</span></div>
+  </div>
+</section>
+
+<!-- ================= OVERLAYS ================= -->
+<div class="overlay" id="modalOverlay"><div class="modal" id="modalBox" role="dialog" aria-modal="true"></div></div>
+<div id="toasts" aria-live="polite"></div>
+<button class="hidden-terminal" id="hiddenTerminal" aria-label="Hidden terminal" title=""></button>
+<script>
+"use strict";
+/* ============================================================
+   CODEBREAKERS: NULL PROTOCOL — single-file camp build
+   CONFIG: edit event / developer / assets here (no code changes needed elsewhere)
+============================================================ */
+const CONFIG = {
+  eventName: "CODEBITE CAMP",
+  gameName: "CODEBREAKERS: NULL PROTOCOL",
+  version: "v2.6",
+  assets: { login: "", commandCenter: "", missions: "", developer: "" }, // optional background image URLs; empty = CSS fallback
+  developer: {
+    name: "Md Abu Tawsif",
+    role: "AI Automation Developer / Software Builder",
+    bio: "A young developer who looked at a boring coding class and decided it should feel like a mission. Md Abu Tawsif designed and built the entire NULL PROTOCOL system — the story, the missions, the robot world, and the code that runs it — so that complete beginners could discover programming by playing, not by reading a textbook.",
+    skills: ["AI Automation", "Software Building", "Python", "JavaScript / TypeScript", "Web Apps", "Bots & Workflows", "Game Design", "UI / UX"],
+    projects: [
+      { name: "CODEBREAKERS: NULL PROTOCOL", desc: "A browser-based coding adventure where beginners learn real programming by controlling a robot inside a hacked system. Built for CodeBite Camp." },
+      { name: "Automation Systems", desc: "AI-powered automations that remove repetitive work — chatbots, pipelines, and tools that quietly do the boring parts." },
+      { name: "Web Products", desc: "Fast, focused web applications built end-to-end: frontend, backend, and the polish in between." }
+    ],
+    philosophy: "“This game wasn't generated by some anonymous company. A young developer built the system you're currently playing — because he believed learning to code should feel like breaking into a secret world, not sitting in a classroom.”",
+    links: { github: "https://github.com/", portfolio: "https://example.com/", contact: "https://example.com/" }
+  }
+};
+
+/* ---------------- ranks ---------------- */
+const RANKS = [
+  { name: "RECRUIT", xp: 0 }, { name: "CADET", xp: 300 }, { name: "OPERATIVE", xp: 800 },
+  { name: "SPECIALIST", xp: 1500 }, { name: "ELITE", xp: 2400 }, { name: "CODEBREAKER", xp: 3400 },
+  { name: "SYSTEM ARCHITECT", xp: 4400 }
+];
+function rankFor(xp){ let r = RANKS[0]; for(const k of RANKS){ if(xp >= k.xp) r = k; } return r; }
+function nextRank(xp){ for(const k of RANKS){ if(xp < k.xp) return k; } return null; }
+
+/* ---------------- achievements ---------------- */
+const ACHIEVEMENTS = [
+  { id: "first_blood", ico: "🩸", name: "FIRST BLOOD", desc: "Complete your first mission." },
+  { id: "bug_hunter", ico: "🐛", name: "BUG HUNTER", desc: "Fix the broken code in Mission 07 — System Failure." },
+  { id: "speed_demon", ico: "⚡", name: "SPEED DEMON", desc: "Complete a mission under its target time." },
+  { id: "chaos_agent", ico: "🌀", name: "CHAOS AGENT", desc: "Complete a mission while a Chaos Event is active." },
+  { id: "zero_errors", ico: "🎯", name: "ZERO ERRORS", desc: "Complete a mission without a single failed run." },
+  { id: "null_nightmare", ico: "👁", name: "NULL'S NIGHTMARE", desc: "Complete the final mission. Face NULL." },
+  { id: "system_architect", ico: "🏛", name: "SYSTEM ARCHITECT", desc: "Complete every mission." },
+  { id: "dev_discovery", ico: "🗝", name: "DEVELOPER DISCOVERY", desc: "Find the hidden Developer Archive." },
+  { id: "secret_404", ico: "👻", name: "GHOST IN THE MACHINE", desc: "Type 404 somewhere in the system." },
+  { id: "elite_rank", ico: "💎", name: "ELITE STATUS", desc: "Reach the rank of ELITE." }
+];
+
+/* ---------------- leaderboard bots ---------------- */
+const BOTS = [
+  { name: "Phantom", xp: 4920, bugs: 31, missions: 8, best: "38:12" },
+  { name: "ByteMaster", xp: 4510, bugs: 27, missions: 8, best: "41:03" },
+  { name: "Ghost", xp: 4190, bugs: 22, missions: 7, best: "44:50" },
+  { name: "NullByte", xp: 3860, bugs: 19, missions: 7, best: "47:21" },
+  { name: "PixelPunk", xp: 3240, bugs: 15, missions: 6, best: "52:08" },
+  { name: "SyntaxSage", xp: 2870, bugs: 12, missions: 5, best: "55:44" },
+  { name: "GlitchKid", xp: 2140, bugs: 9, missions: 4, best: "61:30" },
+  { name: "LoopRunner", xp: 1580, bugs: 6, missions: 3, best: "68:15" },
+  { name: "KernelPanik", xp: 940, bugs: 3, missions: 2, best: "74:02" },
+  { name: "Newbie.exe", xp: 320, bugs: 1, missions: 1, best: "83:47" }
+];
+
+/* ---------------- missions ----------------
+   World: {w,h,robot{x,y,dir},walls[],enemies[],items[],door,pylons[],goal,energy,inventory[]}
+   dir: 0=right 1=down 2=left 3=up
+------------------------------------------------ */
+const MISSIONS = [
+{
+  id:"m1", num:"01", title:"WAKE THE ROBOT", concept:"COMMANDS", xp:300, target:120, sector:"ENTRY NODE",
+  objective:"Guide BYTE to the glowing exit cell on the right side of the grid.",
+  briefing:[
+    {who:"byte", text:"<b>BYTE:</b> ...systems nominal. Oh! You're awake. I'm BYTE — a maintenance unit. NULL locked my control circuits, so I can't move on my own."},
+    {who:"byte", text:"<b>BYTE:</b> But you can talk to me. Type a command like <span class='mono cyan'>forward()</span> and press <b>RUN CODE</b>. The brackets mean 'do it now'. Try it. I'll move. Probably."},
+    {who:"sys", text:"<b>SYSTEM:</b> Commands available: forward() · backward() · left() · right() · attack() · collect() · scan()"}
+  ],
+  starter:"# BYTE is asleep. Wake him up.\n# Move him to the glowing cell.\nforward()\n",
+  hints:["Each forward() moves BYTE one cell in the direction he is facing.","BYTE starts facing RIGHT. The exit is to his right.","He needs 5 steps. Try: forward() five times."],
+  world:()=>({w:6,h:5,robot:{x:0,y:2,dir:0},walls:[{x:3,y:0},{x:3,y:1},{x:3,y:3},{x:3,y:4}],enemies:[],items:[],door:null,pylons:[],goal:{x:5,y:2},energy:0,inventory:[]}),
+  check:(w)=>({pass:w.robot.x===w.goal.x&&w.robot.y===w.goal.y, msg:w.robot.x===w.goal.x&&w.robot.y===w.goal.y?"BYTE reached the exit.":"BYTE hasn't reached the exit cell yet."})
+},
+{
+  id:"m2", num:"02", title:"MEMORY CORE", concept:"VARIABLES", xp:400, target:150, sector:"MEMORY CORE",
+  objective:"Open the security door and reach the exit. The door needs energy = 10.",
+  briefing:[
+    {who:"byte", text:"<b>BYTE:</b> The door ahead scans my power core. It wants a number: <b>10</b>. Right now my memory says <span class='mono cyan'>energy = 0</span>. That's why the door laughs at me."},
+    {who:"byte", text:"<b>BYTE:</b> A <b>variable</b> is just a named box where the system remembers a value. Change the number inside the box, and the world changes with it. Edit the code. Set energy to 10."}
+  ],
+  starter:"# The door wants energy = 10\nenergy = 0\nopen_door()\nforward()\nforward()\nforward()\nforward()\nforward()\n",
+  hints:["Change 0 to 10 on the energy line.","The door checks the value of energy when open_door() runs.","After the door opens, walk forward to the exit."],
+  world:()=>({w:6,h:5,robot:{x:0,y:2,dir:0},walls:[],enemies:[],items:[],door:{x:4,y:2,open:false,reqEnergy:10},pylons:[],goal:{x:5,y:2},energy:0,inventory:[]}),
+  check:(w)=>({pass:w.robot.x===w.goal.x&&w.robot.y===w.goal.y, msg:w.robot.x===w.goal.x&&w.robot.y===w.goal.y?"Door opened. Exit reached.":"The door is still closed, or BYTE hasn't reached the exit."})
+},
+{
+  id:"m3", num:"03", title:"THE GATE", concept:"CONDITIONALS", xp:500, target:180, sector:"SECURITY GRID",
+  objective:"Collect energy cells, then open the gate only if energy >= 5. Reach the exit.",
+  briefing:[
+    {who:"byte", text:"<b>BYTE:</b> This gate is smarter. It opens <b>only if</b> my energy is at least 5. In code, that's an <b>if</b> statement — a decision the machine makes for you."},
+    {who:"byte", text:"<b>BYTE:</b> Each energy cell gives +3, and <span class='mono cyan'>collect()</span> adds it to my energy variable automatically. There are two cells in front of me. Collect both, then let the <span class='mono cyan'>if</span> decide. Watch the indentation — the line under <span class='mono cyan'>if</span> must be indented."}
+  ],
+  starter:"# Collect energy. Open the gate only if energy >= 5.\nenergy = 0\nforward()\nforward()\ncollect()\nforward()\nforward()\nif energy >= 5:\n    open_door()\nforward()\n",
+  hints:["One cell gives only 3 energy. The gate needs 5. You need BOTH cells.","collect() adds energy to your variable automatically — no manual math needed.","After the first collect(), move forward, collect() again, then walk to the exit."],
+  world:()=>({w:7,h:5,robot:{x:0,y:2,dir:0},walls:[],enemies:[],items:[{x:2,y:2,name:"energy cell",energy:3},{x:3,y:2,name:"energy cell",energy:3}],door:{x:5,y:2,open:false,reqEnergy:5},pylons:[],goal:{x:6,y:2},energy:0,inventory:[]}),
+  check:(w)=>({pass:w.robot.x===w.goal.x&&w.robot.y===w.goal.y, msg:w.robot.x===w.goal.x&&w.robot.y===w.goal.y?"Gate opened by condition. Exit reached.":"The gate condition wasn't satisfied, or BYTE hasn't reached the exit."})
+},
+{
+  id:"m4", num:"04", title:"CLONE PROTOCOL", concept:"LOOPS", xp:600, target:200, sector:"ROBOTICS BAY",
+  objective:"Destroy all 3 sentinels and reach the exit. Use a loop to repeat the attack.",
+  briefing:[
+    {who:"byte", text:"<b>BYTE:</b> Three sentinels. Same trick, three times. Typing it out is boring — and boring code is where bugs hide."},
+    {who:"byte", text:"<b>BYTE:</b> A <b>loop</b> repeats instructions for you. <span class='mono cyan'>for i in range(3):</span> means 'do the indented lines 3 times'. Attack, step forward, attack, step forward... Let the loop do the cloning."}
+  ],
+  starter:"# 3 sentinels. Repeat the attack with a loop.\nattack()\nforward()\n",
+  hints:["A loop repeats the indented lines. Put attack() and forward() inside it.","for i in range(3):  — then indent attack() and forward() under it.","After the loop, walk the last 2 cells to the exit."],
+  world:()=>({w:7,h:3,robot:{x:1,y:1,dir:0},walls:[],enemies:[{x:2,y:1},{x:3,y:1},{x:4,y:1}],items:[],door:null,pylons:[],goal:{x:6,y:1},energy:0,inventory:[]}),
+  check:(w)=>({pass:w.enemies.length===0&&w.robot.x===w.goal.x&&w.robot.y===w.goal.y, msg:w.enemies.length>0?"Sentinels still active: "+w.enemies.length:"BYTE hasn't reached the exit yet."})
+},
+{
+  id:"m5", num:"05", title:"INVENTORY", concept:"LISTS", xp:600, target:220, sector:"THE ARCHIVE",
+  objective:"Collect all 3 weapons (laser, ice, fire) into your inventory, then open the vault door.",
+  briefing:[
+    {who:"byte", text:"<b>BYTE:</b> The vault door wants three weapons: <b>laser, ice, fire</b>. One item is easy. Three items need a <b>list</b> — one variable that holds many values."},
+    {who:"byte", text:"<b>BYTE:</b> Look: <span class='mono cyan'>weapons = [\"laser\", \"ice\", \"fire\"]</span>. Every <span class='mono cyan'>collect()</span> adds the item to my list automatically. Gather all three, then open the door."}
+  ],
+  starter:"# Collect all 3 weapons into the list.\nweapons = []\ncollect()\nforward()\ncollect()\nforward()\ncollect()\nforward()\nforward()\nopen_door()\nforward()\nforward()\n",
+  hints:["collect() grabs the item in front of BYTE and adds it to the weapons list.","Walk forward between each collect() — the weapons are in a line.","open_door() only works when the list has all 3 weapons."],
+  world:()=>({w:7,h:5,robot:{x:0,y:2,dir:0},walls:[],enemies:[],items:[{x:1,y:2,name:"laser"},{x:2,y:2,name:"ice"},{x:3,y:2,name:"fire"}],door:{x:5,y:2,open:false,reqItems:["laser","ice","fire"]},pylons:[],goal:{x:6,y:2},energy:0,inventory:[]}),
+  check:(w)=>({pass:w.robot.x===w.goal.x&&w.robot.y===w.goal.y, msg:w.robot.x===w.goal.x&&w.robot.y===w.goal.y?"Vault opened. All weapons secured.":"The vault needs laser + ice + fire in your inventory."})
+},
+{
+  id:"m6", num:"06", title:"THE MACHINE", concept:"FUNCTIONS", xp:700, target:260, sector:"THE MACHINE",
+  objective:"Power all 3 pylons, then open the core door. Reuse one function for every pylon.",
+  briefing:[
+    {who:"byte", text:"<b>BYTE:</b> Three pylons, same job: stand next to one and call <span class='mono cyan'>charge()</span>. Copy-pasting the same lines three times is how programs turn into spaghetti."},
+    {who:"byte", text:"<b>BYTE:</b> A <b>function</b> is a named recipe. Define it once with <span class='mono cyan'>def</span>, then call it as many times as you like. Pylon above me: turn left, charge. Below: turn right, charge. Ahead: charge."}
+  ],
+  starter:"# Define the recipe once. Call it at every pylon.\ndef charge_pylon():\n    charge()\n\ncharge_pylon()\n",
+  hints:["charge() powers the pylon in front of BYTE (or under him).","Pylon 1 is ABOVE you: left() then charge_pylon().","Pylon 2 is BELOW you: right() right() then charge_pylon(). Pylon 3 is ahead: walk forward, charge_pylon(), open_door(), walk to the exit."],
+  world:()=>({w:7,h:5,robot:{x:0,y:2,dir:0},walls:[],enemies:[],items:[],door:{x:5,y:2,open:false,reqPowered:true},pylons:[{x:2,y:1,powered:false},{x:2,y:3,powered:false},{x:4,y:2,powered:false}],goal:{x:6,y:2},energy:0,inventory:[]}),
+  check:(w)=>({pass:w.pylons.every(p=>p.powered)&&w.robot.x===w.goal.x&&w.robot.y===w.goal.y, msg:w.pylons.some(p=>!p.powered)?"Not all pylons are powered.":"BYTE hasn't reached the exit yet."})
+},
+{
+  id:"m7", num:"07", title:"SYSTEM FAILURE", concept:"DEBUGGING", xp:700, target:240, sector:"SECURITY GRID",
+  objective:"The code is broken. Find and fix every bug, then get BYTE through the door.",
+  briefing:[
+    {who:"byte", text:"<b>BYTE:</b> NULL corrupted this sector's code. The system is screaming at me. This is <b>debugging</b> — reading the error, finding the broken byte, fixing it."},
+    {who:"byte", text:"<b>BYTE:</b> Run the code. Read the malfunction report. Fix one bug at a time. Every programmer on Earth does exactly this, all day. Welcome to the job."}
+  ],
+  starter:"# SYSTEM FAILURE — 2 bugs hiding here.\nenergy = 10\nif energy >= 5\n    open_door()\nforward(\n",
+  hints:["The if line is missing its colon at the end: if energy >= 5:","The last line is missing its closing bracket: forward()","After fixing both, the door needs energy = 10 — that part is already correct.","Once the door opens, keep walking forward all the way to the exit cell."],
+  world:()=>({w:5,h:3,robot:{x:0,y:1,dir:0},walls:[],enemies:[],items:[],door:{x:3,y:1,open:false,reqEnergy:10},pylons:[],goal:{x:4,y:1},energy:0,inventory:[]}),
+  check:(w)=>({pass:w.robot.x===w.goal.x&&w.robot.y===w.goal.y, msg:w.robot.x===w.goal.x&&w.robot.y===w.goal.y?"All bugs fixed. Door open.":"Bugs remain, or BYTE hasn't reached the exit."})
+},
+{
+  id:"m8", num:"08", title:"NULL", concept:"FINAL PROTOCOL", xp:1000, target:360, sector:"NULL CORE",
+  objective:"Destroy the sentinels, gather energy >= 6, open the core door, and reach NULL.",
+  briefing:[
+    {who:"null", text:"<b>NULL:</b> You learned quickly. You were given instructions. You learned to ignore them. Interesting."},
+    {who:"byte", text:"<b>BYTE:</b> Everything you know, all at once: move, collect energy, fight, decide, open. Two sentinels. Two energy cells off the path. The core door wants energy 6. Then... then we face NULL."},
+    {who:"null", text:"<b>NULL:</b> FINAL PROTOCOL: BEGIN."}
+  ],
+  starter:"# NULL is watching.\n# Sentinels at (3,3) and (5,3). Energy cells off-path.\n# Door needs energy >= 6.\nforward()\n",
+  hints:["Energy cells are at the top corners — detour up to grab them (+3 each).","left() faces up, right() faces down. Plan your turns.","Attack each sentinel, collect both cells, then: if energy >= 6: open_door()"],
+  world:()=>({w:8,h:6,robot:{x:0,y:3,dir:0},walls:[],enemies:[{x:3,y:3},{x:5,y:3}],items:[{x:2,y:1,name:"energy cell",energy:3},{x:6,y:1,name:"energy cell",energy:3}],door:{x:6,y:3,open:false,reqEnergy:6},pylons:[],goal:{x:7,y:3},energy:0,inventory:[]}),
+  check:(w)=>({pass:w.robot.x===w.goal.x&&w.robot.y===w.goal.y&&w.enemies.length===0, msg:w.enemies.length>0?"Sentinels still guard the core.":(w.robot.x!==w.goal.x||w.robot.y!==w.goal.y?"Reach the NULL CORE cell.":"")})
+}
+];
+
+/* ---------------- save system ---------------- */
+const SAVE_KEY = "codebreakers_save_v1";
+function seedStudents(){
+  return [
+    {id:"CB001",name:"Rahim",team:"Alpha",xp:3120,missions:6,active:true},
+    {id:"CB002",name:"Karim",team:"Beta",xp:2740,missions:5,active:true},
+    {id:"CB003",name:"Nusrat",team:"Alpha",xp:1980,missions:4,active:true},
+    {id:"CB004",name:"Arif",team:"Gamma",xp:1240,missions:3,active:true},
+    {id:"CB005",name:"Mim",team:"Beta",xp:860,missions:2,active:true},
+    {id:"CB006",name:"Tanvir",team:"Gamma",xp:410,missions:1,active:true},
+    {id:"CB007",name:"Sadia",team:"Alpha",xp:150,missions:0,active:false},
+    {id:"CB042",name:"TAWSIF",team:"Alpha",xp:0,missions:0,active:true}
+  ];
+}
+function defaultSave(){
+  return {
+    session:null, // {id,name,role}
+    player:{id:"CB042",name:"TAWSIF",codename:"PHANTOM",xp:0,timePlayed:0,bugsFixed:0,chaosSurvived:0,totalAttempts:0,totalSuccess:0},
+    progress:{}, // missionId -> {completed,bestTime,attempts,failedRuns}
+    achievements:{}, // id -> timestamp
+    settings:{sound:false,motion:true},
+    seenCinematic:false,
+    announcements:[],
+    admin:{live:true,chaos:false},
+    students:seedStudents(),
+    easterEggs:[]
+  };
+}
+let save;
+try{ save = JSON.parse(localStorage.getItem(SAVE_KEY)) || defaultSave(); }
+catch(e){ save = defaultSave(); }
+if(!save.students) save.students = seedStudents();
+function persist(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }catch(e){} }
+
+/* ---------------- utils ---------------- */
+const $ = (s)=>document.querySelector(s);
+const $$ = (s)=>Array.from(document.querySelectorAll(s));
+const esc = (s)=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const fmtTime = (s)=>{ s=Math.max(0,Math.floor(s)); return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0"); };
+const fmtNum = (n)=>Number(n||0).toLocaleString("en-US");
+function missionById(id){ return MISSIONS.find(m=>m.id===id); }
+function isUnlocked(id){
+  const idx = MISSIONS.findIndex(m=>m.id===id);
+  if(idx<=0) return true;
+  return !!save.progress[MISSIONS[idx-1].id]?.completed;
+}
+function completedCount(){ return MISSIONS.filter(m=>save.progress[m.id]?.completed).length; }
+function toast(title, body, cls){
+  const t = document.createElement("div");
+  t.className = "toast " + (cls||"");
+  t.innerHTML = "<b>"+esc(title)+"</b><br>"+esc(body);
+  $("#toasts").appendChild(t);
+  setTimeout(()=>{ t.style.opacity="0"; t.style.transition="opacity .4s"; setTimeout(()=>t.remove(),450); }, 4200);
+}
+function unlockAchievement(id){
+  if(save.achievements[id]) return;
+  const a = ACHIEVEMENTS.find(x=>x.id===id); if(!a) return;
+  save.achievements[id] = Date.now(); persist();
+  toast("★ ACHIEVEMENT UNLOCKED", a.name + " — " + a.desc);
+  sfx("achievement");
+}
+
+/* ---------------- sound (WebAudio, off by default) ---------------- */
+let audioCtx = null;
+function sfx(kind){
+  if(!save.settings.sound) return;
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext||window.webkitAudioContext)();
+    const t = audioCtx.currentTime;
+    const notes = { click:[660,.05], login:[523,.09,659,.09,784,.14], success:[523,.1,784,.16], error:[160,.18], achievement:[784,.1,988,.1,1319,.2], victory:[523,.12,659,.12,784,.12,1047,.3], chaos:[220,.15,196,.15,165,.25] };
+    const seq = notes[kind] || notes.click;
+    for(let i=0;i<seq.length;i+=2){
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = kind==="error" ? "sawtooth" : "sine";
+      o.frequency.value = seq[i];
+      g.gain.setValueAtTime(.08, t + (i/2)*.09);
+      g.gain.exponentialRampToValueAtTime(.001, t + (i/2)*.09 + seq[i+1]);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t + (i/2)*.09); o.stop(t + (i/2)*.09 + seq[i+1] + .02);
+    }
+  }catch(e){}
+}
+/* ============================================================
+   SAFE INTERPRETER — Python subset. No eval, no imports, no IO.
+   Only the game API below can touch the world.
+============================================================ */
+const API_FUNCS = ["forward","backward","left","right","attack","defend","collect","open_door","open_gate","scan","wait","say","charge","use","print"];
+function GErr(line, message){ return { line:line, message:message, isGameError:true }; }
+
+/* ---------- tokenizer for expressions ---------- */
+function tokenizeExpr(s, line){
+  const toks=[]; let i=0;
+  while(i<s.length){
+    const ch=s[i];
+    if(ch===" "||ch==="\t"){ i++; continue; }
+    if(ch==='"'||ch==="'"){
+      let j=i+1, out="";
+      while(j<s.length && s[j]!==ch){ if(s[j]==="\\"&&j+1<s.length){ out+=s[j+1]; j+=2; } else { out+=s[j]; j++; } }
+      if(j>=s.length) throw GErr(line,"Unterminated string. BYTE can't read that.");
+      toks.push({t:"str",v:out}); i=j+1; continue;
+    }
+    if(/[0-9]/.test(ch)){ let j=i; while(j<s.length&&/[0-9.]/.test(s[j])) j++; toks.push({t:"num",v:parseFloat(s.slice(i,j))}); i=j; continue; }
+    if(/[A-Za-z_]/.test(ch)){ let j=i; while(j<s.length&&/[A-Za-z0-9_]/.test(s[j])) j++; toks.push({t:"name",v:s.slice(i,j)}); i=j; continue; }
+    const two=s.slice(i,i+2);
+    if(["==","!=","<=",">=","**"].includes(two)){ toks.push({t:"op",v:two}); i+=2; continue; }
+    if("+-*/%<>()[],:.".includes(ch)){ toks.push({t:"op",v:ch}); i++; continue; }
+    throw GErr(line,"Unexpected character '"+ch+"'. BYTE is confused.");
+  }
+  return toks;
+}
+function parseExprStr(s, line){
+  const toks=tokenizeExpr(s,line); let pos=0;
+  const peek=()=>toks[pos], next=()=>toks[pos++];
+  function expect(v){ const t=next(); if(!t||t.v!==v) throw GErr(line,"Expected '"+v+"'."); }
+  function parseOr(){ let l=parseAnd(); while(peek()&&peek().t==="name"&&peek().v==="or"){ next(); l={t:"bin",op:"or",l:l,r:parseAnd()}; } return l; }
+  function parseAnd(){ let l=parseNot(); while(peek()&&peek().t==="name"&&peek().v==="and"){ next(); l={t:"bin",op:"and",l:l,r:parseNot()}; } return l; }
+  function parseNot(){ if(peek()&&peek().t==="name"&&peek().v==="not"){ next(); return {t:"un",op:"not",x:parseNot()}; } return parseCmp(); }
+  function parseCmp(){ let l=parseAdd(); while(peek()&&peek().t==="op"&&["==","!=","<","<=",">",">="].includes(peek().v)){ const op=next().v; l={t:"bin",op:op,l:l,r:parseAdd()}; } return l; }
+  function parseAdd(){ let l=parseMul(); while(peek()&&peek().t==="op"&&(peek().v==="+"||peek().v==="-")){ const op=next().v; l={t:"bin",op:op,l:l,r:parseMul()}; } return l; }
+  function parseMul(){ let l=parseUnary(); while(peek()&&peek().t==="op"&&["*","/","%"].includes(peek().v)){ const op=next().v; l={t:"bin",op:op,l:l,r:parseUnary()}; } return l; }
+  function parseUnary(){ if(peek()&&peek().t==="op"&&peek().v==="-"){ next(); return {t:"un",op:"-",x:parseUnary()}; } if(peek()&&peek().t==="op"&&peek().v==="+"){ next(); return parseUnary(); } return parsePostfix(); }
+  function parsePostfix(){
+    let node=parsePrimary();
+    while(true){
+      const t=peek();
+      if(t&&t.t==="op"&&t.v==="("){ next(); const args=[]; if(!(peek()&&peek().v===")")){ args.push(parseOr()); while(peek()&&peek().v===","){ next(); args.push(parseOr()); } } expect(")"); node={t:"call",fn:node,args:args}; }
+      else if(t&&t.t==="op"&&t.v==="["){ next(); const idx=parseOr(); expect("]"); node={t:"index",obj:node,idx:idx}; }
+      else if(t&&t.t==="op"&&t.v==="."){ next(); const nm=next(); if(!nm||nm.t!=="name") throw GErr(line,"Expected a name after '.'."); node={t:"attr",obj:node,name:nm.v}; }
+      else break;
+    }
+    return node;
+  }
+  function parsePrimary(){
+    const t=next();
+    if(!t) throw GErr(line,"Expected a value, but found nothing.");
+    if(t.t==="num") return {t:"num",v:t.v};
+    if(t.t==="str") return {t:"str",v:t.v};
+    if(t.t==="name"){ if(t.v==="True") return {t:"bool",v:true}; if(t.v==="False") return {t:"bool",v:false}; return {t:"name",v:t.v}; }
+    if(t.t==="op"&&t.v==="("){ const e=parseOr(); expect(")"); return e; }
+    if(t.t==="op"&&t.v==="["){ const items=[]; if(!(peek()&&peek().v==="]")){ items.push(parseOr()); while(peek()&&peek().v===","){ next(); items.push(parseOr()); } } expect("]"); return {t:"list",items:items}; }
+    throw GErr(line,"Unexpected token '"+t.v+"'.");
+  }
+  const ast=parseOr();
+  if(pos<toks.length) throw GErr(line,"Unexpected token '"+toks[pos].v+"'. Did you mean to close a bracket?");
+  return ast;
+}
+
+/* ---------- statement parser (indentation blocks) ---------- */
+function preprocessLines(code){
+  const raw=code.split("\n"); const lines=[];
+  raw.forEach((r,idx)=>{
+    let expanded=r.replace(/\t/g,"    ");
+    let indent=0; while(indent<expanded.length&&expanded[indent]===" ") indent++;
+    let txt=expanded.slice(indent);
+    // strip comment outside strings
+    let inS=null, cut=txt.length;
+    for(let i=0;i<txt.length;i++){ const c=txt[i]; if(inS){ if(c===inS) inS=null; } else if(c==='"'||c==="'") inS=c; else if(c==="#"){ cut=i; break; } }
+    txt=txt.slice(0,cut).replace(/\s+$/,"");
+    if(txt.trim()==="") return;
+    lines.push({indent:indent,text:txt.trim(),no:idx+1});
+  });
+  return lines;
+}
+function parseProgram(code){
+  const lines=preprocessLines(code); let i=0;
+  function parseBlockBody(parentIndent, parentLine){
+    if(i>=lines.length||lines[i].indent<=parentIndent) throw GErr(parentLine,"Expected an indented block after ':'.");
+    return parseBlock(lines[i].indent);
+  }
+  function parseBlock(minIndent){
+    const nodes=[];
+    while(i<lines.length){
+      const ln=lines[i];
+      if(ln.indent<minIndent) break;
+      if(ln.indent>minIndent) throw GErr(ln.no,"Unexpected indent. BYTE doesn't know where this belongs.");
+      const txt=ln.text; let m;
+      if(m=txt.match(/^if\s+(.+):$/)){ const ind=ln.indent; i++; const branches=[{cond:parseExprStr(m[1],ln.no),body:parseBlockBody(ind,ln.no)}]; let elseBody=null;
+        while(i<lines.length&&lines[i].indent===ind&&/^(elif\s+.+|else:)$/.test(lines[i].text)){
+          const b=lines[i]; i++;
+          if(b.text==="else:"){ elseBody=parseBlockBody(ind,b.no); }
+          else { const cm=b.text.match(/^elif\s+(.+):$/); branches.push({cond:parseExprStr(cm[1],b.no),body:parseBlockBody(ind,b.no)}); }
+        }
+        nodes.push({k:"if",branches:branches,elseBody:elseBody,line:ln.no});
+      }
+      else if(m=txt.match(/^for\s+([A-Za-z_]\w*)\s+in\s+(.+):$/)){ const ind=ln.indent; i++; nodes.push({k:"for",var:m[1],iter:parseExprStr(m[2],ln.no),body:parseBlockBody(ind,ln.no),line:ln.no}); }
+      else if(m=txt.match(/^while\s+(.+):$/)){ const ind=ln.indent; i++; nodes.push({k:"while",cond:parseExprStr(m[1],ln.no),body:parseBlockBody(ind,ln.no),line:ln.no}); }
+      else if(m=txt.match(/^def\s+([A-Za-z_]\w*)\s*\((.*)\):$/)){ const ind=ln.indent; i++; const params=m[2].trim()?m[2].split(",").map(s=>s.trim()).filter(Boolean):[]; nodes.push({k:"def",name:m[1],params:params,body:parseBlockBody(ind,ln.no),line:ln.no}); }
+      else if(/^(elif|else)\b/.test(txt)){ throw GErr(ln.no,"'"+txt.split(/\s/)[0]+"' without a matching 'if'."); }
+      else if(txt==="break"){ nodes.push({k:"break",line:ln.no}); i++; }
+      else if(txt==="continue"){ nodes.push({k:"continue",line:ln.no}); i++; }
+      else if(txt==="pass"){ i++; }
+      else if(txt.endsWith(":")){ throw GErr(ln.no,"Unknown block starting with '"+txt.slice(0,20)+"'."); }
+      else { nodes.push(parseSimple(ln)); i++; }
+    }
+    return nodes;
+  }
+  function parseSimple(ln){
+    const txt=ln.text; let m;
+    if(m=txt.match(/^([A-Za-z_]\w*)\s*(\+=|-=|\*=|\/=|%=)\s*(.+)$/)) return {k:"aug",name:m[1],op:m[2].slice(0,-1),expr:parseExprStr(m[3],ln.no),line:ln.no};
+    if(m=txt.match(/^([A-Za-z_]\w*)\s*=(?!=)\s*(.+)$/)) return {k:"assign",name:m[1],expr:parseExprStr(m[2],ln.no),line:ln.no};
+    if(m=txt.match(/^return(\s+(.+))?$/)) return {k:"return",expr:m[2]?parseExprStr(m[2],ln.no):null,line:ln.no};
+    const e=parseExprStr(txt,ln.no);
+    if(e.t==="call") return {k:"call",expr:e,line:ln.no};
+    return {k:"expr",expr:e,line:ln.no};
+  }
+  return parseBlock(0);
+}
+
+/* ---------- environments ---------- */
+function newEnv(parent){ return {vars:{},funcs:{},parent:parent||null}; }
+function envGet(env,name,line){
+  let e=env; while(e){ if(name in e.vars) return e.vars[name]; e=e.parent; }
+  throw GErr(line,"Name '"+name+"' is not defined. BYTE has no memory of it.");
+}
+function envHas(env,name){ let e=env; while(e){ if(name in e.vars) return true; e=e.parent; } return false; }
+
+/* ---------- expression evaluation ---------- */
+function evalExpr(node,env,ctx){
+  switch(node.t){
+    case "num": case "str": case "bool": return node.v;
+    case "name": return envGet(env,node.v,ctx.line);
+    case "list": return node.items.map(x=>evalExpr(x,env,ctx));
+    case "un": { const v=evalExpr(node.x,env,ctx); return node.op==="not" ? !v : -v; }
+    case "bin": {
+      if(node.op==="and"){ const l=evalExpr(node.l,env,ctx); return l?evalExpr(node.r,env,ctx):l; }
+      if(node.op==="or"){ const l=evalExpr(node.l,env,ctx); return l?l:evalExpr(node.r,env,ctx); }
+      const l=evalExpr(node.l,env,ctx), r=evalExpr(node.r,env,ctx);
+      switch(node.op){
+        case "+": return l+r; case "-": return l-r; case "*": return l*r;
+        case "/": if(r===0) throw GErr(ctx.line,"Division by zero. BYTE's calculator melted."); return l/r;
+        case "%": return l%r; case "**": return Math.pow(l,r);
+        case "==": return l===r; case "!=": return l!==r;
+        case "<": return l<r; case "<=": return l<=r; case ">": return l>r; case ">=": return l>=r;
+      }
+      throw GErr(ctx.line,"Unknown operator '"+node.op+"'.");
+    }
+    case "index": { const o=evalExpr(node.obj,env,ctx), ix=evalExpr(node.idx,env,ctx); if(o==null||o[ix]===undefined) throw GErr(ctx.line,"Index out of range. That slot is empty."); return o[ix]; }
+    case "attr": throw GErr(ctx.line,"'."+node.name+"' can only be used as a method call, like .append().");
+    case "call": return evalCall(node,env,ctx);
+  }
+  throw GErr(ctx.line,"Can't evaluate that expression.");
+}
+function evalCall(node,env,ctx){
+  const args=node.args.map(a=>evalExpr(a,env,ctx));
+  const fn=node.fn;
+  if(fn.t==="name"){
+    const name=fn.v;
+    if(name==="range"){ const n=args[0]; if(typeof n!=="number") throw GErr(ctx.line,"range() needs a number."); return Array.from({length:Math.max(0,Math.floor(n))},(_,k)=>k); }
+    if(name==="len"){ if(args[0]==null) throw GErr(ctx.line,"len() needs something to measure."); return args[0].length; }
+    if(name==="abs") return Math.abs(args[0]);
+    if(name==="min") return Math.min.apply(null,args);
+    if(name==="max") return Math.max.apply(null,args);
+    if(name==="int") return Math.trunc(Number(args[0]));
+    if(name==="str") return String(args[0]);
+    if(API_FUNCS.includes(name)) return ctx.api[name].apply(null,args);
+    let e=env, found=null; while(e){ if(e.funcs[name]){ found=e.funcs[name]; break; } e=e.parent; }
+    if(found){
+      const child=newEnv(ctx.globalEnv);
+      found.params.forEach((p,idx)=>{ child.vars[p]=args[idx]; });
+      try{ execBlock(found.body,child,ctx); }catch(err){ if(err&&err.returnVal!==undefined) return err.returnVal; throw err; }
+      return undefined;
+    }
+    throw GErr(ctx.line,"Unknown command '"+name+"()'. BYTE doesn't know that move.");
+  }
+  if(fn.t==="attr"){
+    const obj=evalExpr(fn.obj,env,ctx);
+    if(Array.isArray(obj)){
+      if(fn.name==="append"){ obj.push(args[0]); return undefined; }
+      if(fn.name==="extend"){ (args[0]||[]).forEach(x=>obj.push(x)); return undefined; }
+      if(fn.name==="pop"){ return obj.pop(); }
+      if(fn.name==="remove"){ const ix=obj.indexOf(args[0]); if(ix>=0) obj.splice(ix,1); return undefined; }
+    }
+    throw GErr(ctx.line,"List method '"+fn.name+"' is not supported.");
+  }
+  throw GErr(ctx.line,"That is not callable.");
+}
+function execBlock(nodes,env,ctx){
+  for(const n of nodes){
+    ctx.line=n.line||ctx.line;
+    if(++ctx.steps>8000) throw GErr(ctx.line,"Infinite loop detected. BYTE is dizzy. Add a way out.");
+    switch(n.k){
+      case "assign": env.vars[n.name]=evalExpr(n.expr,env,ctx); break;
+      case "aug": { const cur=envGet(env,n.name,ctx.line), v=evalExpr(n.expr,env,ctx);
+        env.vars[n.name]= n.op==="+"?cur+v : n.op==="-"?cur-v : n.op==="*"?cur*v : n.op==="/"?cur/v : cur%v; break; }
+      case "call": case "expr": evalExpr(n.expr,env,ctx); break;
+      case "if": { let done=false; for(const b of n.branches){ if(evalExpr(b.cond,env,ctx)){ execBlock(b.body,env,ctx); done=true; break; } } if(!done&&n.elseBody) execBlock(n.elseBody,env,ctx); break; }
+      case "for": { const it=evalExpr(n.iter,env,ctx); if(!Array.isArray(it)) throw GErr(ctx.line,"for needs a list or range()."); let guard=0;
+        for(const val of it){ if(++guard>500) throw GErr(ctx.line,"Loop is too long. BYTE is exhausted."); env.vars[n.var]=val;
+          try{ execBlock(n.body,env,ctx); }catch(err){ if(err&&err.brk) break; if(err&&err.cont) continue; throw err; } } break; }
+      case "while": { let guard=0; while(evalExpr(n.cond,env,ctx)){ if(++guard>500) throw GErr(ctx.line,"while loop never ends. BYTE is dizzy."); try{ execBlock(n.body,env,ctx); }catch(err){ if(err&&err.brk) break; if(err&&err.cont) continue; throw err; } } break; }
+      case "def": env.funcs[n.name]={params:n.params,body:n.body}; break;
+      case "return": throw {returnVal: n.expr?evalExpr(n.expr,env,ctx):undefined};
+      case "break": throw {brk:true};
+      case "continue": throw {cont:true};
+    }
+  }
+}
+
+/* ---------- world API (the only thing code can touch) ---------- */
+function cloneWorld(w){ return JSON.parse(JSON.stringify(w)); }
+function makeAPI(world,events,env,chaos){
+  const DIRS=[[1,0],[0,1],[-1,0],[0,-1]];
+  const snap=()=>events.push({kind:"snap",state:cloneWorld(world)});
+  const log=(msg,cls)=>events.push({kind:"log",msg:msg,cls:cls||"sys"});
+  const front=()=>{ const d=DIRS[world.robot.dir]; return {x:world.robot.x+d[0],y:world.robot.y+d[1]}; };
+  const blocked=(x,y)=> x<0||y<0||x>=world.w||y>=world.h || world.walls.some(w=>w.x===x&&w.y===y) || (world.door&&!world.door.open&&world.door.x===x&&world.door.y===y) || world.enemies.some(e=>e.x===x&&e.y===y);
+  const effEnergy=()=> typeof env.vars.energy==="number" ? env.vars.energy : world.energy;
+  function move(dx,dy){
+    const nx=world.robot.x+dx, ny=world.robot.y+dy;
+    if(blocked(nx,ny)){ log("BYTE: Blocked! Something is in the way.","warn"); snap(); return; }
+    world.robot.x=nx; world.robot.y=ny; snap();
+  }
+  return {
+    forward(){ const steps=chaos.gravity?2:1; for(let s=0;s<steps;s++){ const d=DIRS[world.robot.dir]; move(d[0],d[1]); } },
+    backward(){ const d=DIRS[(world.robot.dir+2)%4]; move(d[0],d[1]); },
+    left(){ world.robot.dir=(world.robot.dir+3)%4; snap(); },
+    right(){ world.robot.dir=(world.robot.dir+1)%4; snap(); },
+    attack(){ const f=front(); const ix=world.enemies.findIndex(e=>e.x===f.x&&e.y===f.y);
+      if(ix>=0){ world.enemies.splice(ix,1); log("SENTINEL DOWN. Threat neutralized.","ok"); } else log("Attack missed — nothing in front of BYTE.","warn"); snap(); },
+    defend(){ log("BYTE: Shield up. Nothing happened. Yet.","byte"); snap(); },
+    collect(){ const f=front();
+      let ix=world.items.findIndex(it=>it.x===world.robot.x&&it.y===world.robot.y);
+      if(ix<0) ix=world.items.findIndex(it=>it.x===f.x&&it.y===f.y);
+      if(ix<0){ log("Nothing to collect here.","warn"); return; }
+      const it=world.items.splice(ix,1)[0];
+      world.inventory.push(it.name);
+      if(it.energy){ world.energy+=it.energy; if(typeof env.vars.energy==="number") env.vars.energy+=it.energy; }
+      ["weapons","inventory","items"].forEach(nm=>{ if(Array.isArray(env.vars[nm])) env.vars[nm].push(it.name); });
+      log("Collected: "+it.name+(it.energy?" (+"+it.energy+" energy)":"")+" · Inventory: ["+world.inventory.join(", ")+"]","ok"); snap(); return it.name; },
+    open_door(){ return openDoor(); }, open_gate(){ return openDoor(); },
+    charge(){ const f=front();
+      let p=world.pylons.find(p=>p.x===f.x&&p.y===f.y)||world.pylons.find(p=>p.x===world.robot.x&&p.y===world.robot.y);
+      if(!p){ log("No pylon here to charge.","warn"); snap(); return; }
+      if(p.powered){ log("Pylon already online.","sys"); snap(); return; }
+      p.powered=true; log("PYLON ONLINE. The Machine hums.","ok"); snap(); },
+    scan(){ const f=front(); const parts=[];
+      if(world.enemies.some(e=>e.x===f.x&&e.y===f.y)) parts.push("sentinel ahead");
+      if(world.items.some(it=>it.x===f.x&&it.y===f.y)) parts.push("item ahead");
+      if(world.door&&world.door.x===f.x&&world.door.y===f.y) parts.push(world.door.open?"open door ahead":"closed door ahead");
+      if(world.goal.x===f.x&&world.goal.y===f.y) parts.push("EXIT ahead");
+      const msg=parts.length?("Scan: "+parts.join(", ")+"."):"Scan: clear ahead. Facing "+["right","down","left","up"][world.robot.dir]+".";
+      log(msg,"sys"); return msg; },
+    wait(){ log("BYTE waits. The system holds its breath.","byte"); snap(); },
+    say(t){ log("BYTE: "+(t==null?"...":String(t)),"byte"); },
+    use(item){ if(world.inventory.includes(item)){ log("Used: "+item+". It worked. Probably.","ok"); } else log("You don't have '"+item+"' in your inventory.","err"); },
+    print(){ const parts=Array.from(arguments).map(a=>a===undefined?"None":String(a)); log(parts.join(" "),"sys"); }
+  };
+  function openDoor(){
+    const d=world.door;
+    if(!d){ log("No door detected here.","warn"); return; }
+    if(d.open){ log("Door is already open.","sys"); return; }
+    if(d.reqEnergy!=null && effEnergy()<d.reqEnergy){ log("ACCESS DENIED — energy "+effEnergy()+"/"+d.reqEnergy+". The door is unimpressed.","err"); return; }
+    if(d.reqItems){ const missing=d.reqItems.filter(r=>!world.inventory.includes(r)); if(missing.length){ log("ACCESS DENIED — missing: "+missing.join(", ")+".","err"); return; } }
+    if(d.reqPowered && world.pylons.some(p=>!p.powered)){ log("ACCESS DENIED — "+world.pylons.filter(p=>!p.powered).length+" pylon(s) still offline.","err"); return; }
+    d.open=true; world.energy=effEnergy(); log("GATE OPEN. Come on, BYTE.","ok"); snap();
+  }
+}
+
+/* ---------- chaos events ---------- */
+const CHAOS_EVENTS=[
+  {id:"reversed", text:"Robot controls reversed. forward() and backward() have swapped."},
+  {id:"gravity", text:"Gravity has failed. forward() now moves BYTE two cells."},
+  {id:"drain", text:"NULL drained 3 energy from your core."},
+  {id:"wall", text:"NULL has modified the map. A new wall appeared."}
+];
+function rollChaos(world){
+  const chance=save.admin.chaos?0.45:0.12;
+  if(Math.random()>chance) return null;
+  const ev=CHAOS_EVENTS[Math.floor(Math.random()*CHAOS_EVENTS.length)];
+  const chaos={reversed:ev.id==="reversed",gravity:ev.id==="gravity"};
+  if(ev.id==="drain"){ world.energy=Math.max(0,world.energy-3); }
+  if(ev.id==="wall"){
+    const free=[];
+    for(let x=0;x<world.w;x++) for(let y=0;y<world.h;y++){
+      if((x===world.robot.x&&y===world.robot.y)||(world.goal.x===x&&world.goal.y===y)) continue;
+      if(world.walls.some(w=>w.x===x&&w.y===y)) continue;
+      if(world.items.some(it=>it.x===x&&it.y===y)) continue;
+      if(world.enemies.some(e=>e.x===x&&e.y===y)) continue;
+      if(world.door&&world.door.x===x&&world.door.y===y) continue;
+      free.push({x:x,y:y});
+    }
+    if(free.length) world.walls.push(free[Math.floor(Math.random()*free.length)]);
+  }
+  return {ev:ev,chaos:chaos};
+}
+
+/* ---------- editor ---------- */
+function highlight(code){
+  return esc(code).replace(/("[^"\n]*"|'[^'\n]*')|(#.*)|(\b\d+\.?\d*\b)|\b(if|elif|else|for|while|def|in|and|or|not|return|True|False|None|range|len)\b|([A-Za-z_]\w*)(?=\()/g,
+    (m,str,com,num,kw,fn)=>{
+      if(str) return '<span class="tok-str">'+str+'</span>';
+      if(com) return '<span class="tok-com">'+com+'</span>';
+      if(num) return '<span class="tok-num">'+num+'</span>';
+      if(kw) return '<span class="tok-kw">'+kw+'</span>';
+      if(fn) return '<span class="tok-fn">'+fn+'</span>';
+      return m;
+    });
+}
+function refreshEditor(){
+  const ta=$("#codeEditor"), code=ta.value;
+  $("#codeHi").innerHTML=highlight(code)+"\n";
+  const n=code.split("\n").length;
+  let g=""; for(let i=1;i<=n;i++) g+=i+"\n";
+  $("#gutter").textContent=g;
+  syncScroll();
+}
+function syncScroll(){
+  const ta=$("#codeEditor");
+  $("#codeHi").scrollTop=ta.scrollTop; $("#codeHi").scrollLeft=ta.scrollLeft;
+  $("#gutter").scrollTop=ta.scrollTop;
+}
+
+/* ---------- console ---------- */
+function addConsole(msg,cls){
+  const body=$("#consoleBody");
+  const div=document.createElement("div");
+  div.className=cls||"sys"; div.textContent=msg;
+  body.appendChild(div); body.scrollTop=body.scrollHeight;
+}
+function clearConsole(){ $("#consoleBody").innerHTML=""; }
+function setConsoleState(s){ $("#consoleState").textContent=s; }
+
+/* ---------- world rendering ---------- */
+function renderWorld(w){
+  const c=$("#worldCanvas"); if(!c) return;
+  const ctx=c.getContext("2d");
+  const cell=Math.floor(Math.min(c.width/w.w,c.height/w.h));
+  const ox=Math.floor((c.width-cell*w.w)/2), oy=Math.floor((c.height-cell*w.h)/2);
+  ctx.fillStyle="#02040a"; ctx.fillRect(0,0,c.width,c.height);
+  // grid
+  ctx.strokeStyle="rgba(34,211,238,.10)"; ctx.lineWidth=1;
+  for(let x=0;x<=w.w;x++){ ctx.beginPath(); ctx.moveTo(ox+x*cell,oy); ctx.lineTo(ox+x*cell,oy+w.h*cell); ctx.stroke(); }
+  for(let y=0;y<=w.h;y++){ ctx.beginPath(); ctx.moveTo(ox,oy+y*cell); ctx.lineTo(ox+w.w*cell,oy+y*cell); ctx.stroke(); }
+  const cx=(x)=>ox+x*cell+cell/2, cy=(y)=>oy+y*cell+cell/2;
+  // goal
+  const pulse=1+Math.sin(Date.now()/280)*.18;
+  ctx.strokeStyle="#22d3ee"; ctx.lineWidth=3;
+  ctx.beginPath(); ctx.arc(cx(w.goal.x),cy(w.goal.y),cell*.3*pulse,0,Math.PI*2); ctx.stroke();
+  ctx.fillStyle="rgba(34,211,238,.18)"; ctx.beginPath(); ctx.arc(cx(w.goal.x),cy(w.goal.y),cell*.3*pulse,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle="#a5f3fc"; ctx.font="bold "+Math.floor(cell*.28)+"px monospace"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("EXIT",cx(w.goal.x),cy(w.goal.y));
+  // walls
+  w.walls.forEach(wl=>{ ctx.fillStyle="#16222f"; ctx.fillRect(ox+wl.x*cell+2,oy+wl.y*cell+2,cell-4,cell-4); ctx.strokeStyle="#2b4258"; ctx.strokeRect(ox+wl.x*cell+2,oy+wl.y*cell+2,cell-4,cell-4); });
+  // pylons
+  w.pylons.forEach(p=>{ const x=ox+p.x*cell+cell*.28,y=oy+p.y*cell+cell*.14; ctx.fillStyle="#101c29"; ctx.fillRect(x,y,cell*.44,cell*.72); ctx.strokeStyle=p.powered?"#34d399":"#3a4f66"; ctx.strokeRect(x,y,cell*.44,cell*.72); ctx.fillStyle=p.powered?"#34d399":"#22303f"; ctx.beginPath(); ctx.arc(x+cell*.22,y+cell*.16,cell*.09,0,Math.PI*2); ctx.fill(); });
+  // door
+  if(w.door){ const d=w.door,x=ox+d.x*cell,y=oy+d.y*cell;
+    if(d.open){ ctx.strokeStyle="rgba(52,211,153,.6)"; ctx.strokeRect(x+3,y+3,cell-6,cell-6); }
+    else{ ctx.fillStyle="#3a1220"; ctx.fillRect(x+4,y+4,cell-8,cell-8); ctx.strokeStyle="#ff3b5c"; ctx.strokeRect(x+4,y+4,cell-8,cell-8);
+      ctx.strokeStyle="#ff3b5c"; for(let i=1;i<4;i++){ ctx.beginPath(); ctx.moveTo(x+4+i*(cell-8)/4,y+4); ctx.lineTo(x+4+i*(cell-8)/4,y+cell-4); ctx.stroke(); } } }
+  // items
+  const itemColors={laser:"#ff3b5c",ice:"#67e8f9",fire:"#fb923c","energy cell":"#fbbf24"};
+  w.items.forEach(it=>{ const x=cx(it.x),y=cy(it.y),r=cell*.24; ctx.fillStyle=itemColors[it.name]||"#22d3ee";
+    ctx.beginPath(); ctx.moveTo(x,y-r); ctx.lineTo(x+r,y); ctx.lineTo(x,y+r); ctx.lineTo(x-r,y); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#04060a"; ctx.font="bold "+Math.floor(cell*.22)+"px monospace"; ctx.fillText(it.name[0].toUpperCase(),x,y+1); });
+  // enemies
+  w.enemies.forEach(e=>{ const x=cx(e.x),y=cy(e.y),r=cell*.3; ctx.fillStyle="#ff3b5c";
+    ctx.beginPath(); ctx.moveTo(x,y-r); ctx.lineTo(x+r,y); ctx.lineTo(x,y+r); ctx.lineTo(x-r,y); ctx.closePath(); ctx.fill();
+    ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(x,y,cell*.08,0,Math.PI*2); ctx.fill(); });
+  // robot BYTE
+  const rx=cx(w.robot.x), ry=cy(w.robot.y), s=cell*.62;
+  const DIRS=[[1,0],[0,1],[-1,0],[0,-1]];
+  const d=DIRS[w.robot.dir];
+  ctx.fillStyle="#0e2a38"; ctx.strokeStyle="#22d3ee"; ctx.lineWidth=2;
+  ctx.fillRect(rx-s/2,ry-s/2,s,s); ctx.strokeRect(rx-s/2,ry-s/2,s,s);
+  ctx.strokeStyle="#22d3ee"; ctx.beginPath(); ctx.moveTo(rx,ry-s/2); ctx.lineTo(rx,ry-s/2-cell*.16); ctx.stroke();
+  ctx.fillStyle="#67e8f9"; ctx.beginPath(); ctx.arc(rx,ry-s/2-cell*.16,cell*.06,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle="#a5f3fc"; ctx.beginPath(); ctx.arc(rx+d[0]*s*.18,ry+d[1]*s*.18,cell*.1,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle="#04060a"; ctx.beginPath(); ctx.arc(rx+d[0]*s*.18,ry+d[1]*s*.18,cell*.045,0,Math.PI*2); ctx.fill();
+  $("#worldState").textContent="BYTE: ONLINE · ENERGY: "+w.energy+(w.door?(" · DOOR: "+(w.door.open?"OPEN":"CLOSED")):"");
+}
+function animateEvents(events,done){
+  let idx=0;
+  function step(){
+    if(idx>=events.length){ if(done) done(); return; }
+    const ev=events[idx++];
+    if(ev.kind==="log"){ addConsole(ev.msg,ev.cls); setTimeout(step,45); }
+    else { renderWorld(ev.state); setTimeout(step,230); }
+  }
+  step();
+}
+/* ============================================================
+   GAME FLOW, VIEWS, ADMIN, DEVELOPER, INIT
+============================================================ */
+const playState={mission:null,world:null,elapsed:0,timer:null,hintsShown:0,running:false,chaosThisRun:false};
+let dismissedAnnouncement=null;
+
+function showView(name){
+  if(name!=="mission"&&playState.timer){ clearInterval(playState.timer); playState.timer=null;
+    if(playState.mission&&!playState.counted){ save.player.timePlayed=(save.player.timePlayed||0)+playState.elapsed; persist(); } }
+  $$(".view").forEach(v=>v.classList.remove("active"));
+  const el=$("#view-"+name); if(el) el.classList.add("active");
+  const inGame=["home","missions","mission","map","profile","leaderboard","achievements","developer","admin"].includes(name);
+  $("#hud").style.display=inGame?"":"none";
+  $("#bottomNav").style.display=inGame?"":"none";
+  $$("#topNav button").forEach(b=>b.classList.toggle("on",b.dataset.view===name));
+  $$("#bottomNav button").forEach(b=>b.classList.toggle("on",b.dataset.view===name));
+  window.scrollTo(0,0);
+  if(name==="home") renderHome();
+  if(name==="missions") renderMissions();
+  if(name==="map") renderMap();
+  if(name==="profile") renderProfile();
+  if(name==="leaderboard") renderLeaderboard();
+  if(name==="achievements") renderAchievements();
+  if(name==="developer") renderDeveloper();
+  if(name==="admin") renderAdmin();
+}
+function buildNav(){
+  const items=[["home","Command Center"],["missions","Missions"],["map","System Map"],["profile","Profile"],["leaderboard","Leaderboard"],["achievements","Achievements"],["developer","Developer"]];
+  if(save.session&&save.session.role==="admin") items.push(["admin","Admin"]);
+  $("#topNav").innerHTML=items.map(([v,l])=>'<button data-view="'+v+'">'+l+'</button>').join("");
+  const mob=[["home","⌂","Home"],["missions","▸","Missions"],["map","◈","Map"],["leaderboard","★","Rank"],["profile","◉","Profile"]];
+  $("#bottomNav").innerHTML=mob.map(([v,ic,l])=>'<button data-view="'+v+'"><span>'+ic+'</span>'+l+'</button>').join("");
+  $$("#topNav button,#bottomNav button").forEach(b=>b.addEventListener("click",()=>{ sfx("click"); showView(b.dataset.view); }));
+}
+function updateHUD(){
+  const xp=save.player.xp||0, r=rankFor(xp), nx=nextRank(xp);
+  $("#hudRank").textContent=r.name;
+  $("#hudXpNum").textContent=fmtNum(xp)+" XP";
+  $("#hudXpBar").style.width=nx?Math.min(100,Math.round((xp-r.xp)/(nx.xp-r.xp)*100))+"%":"100%";
+  $("#soundBtn").textContent=save.settings.sound?"♪":"✕";
+  $("#soundBtn").style.color=save.settings.sound?"var(--cyan2)":"";
+}
+
+/* ---------------- auth ---------------- */
+function authLine(txt,cls){ const d=document.createElement("div"); if(cls) d.className=cls; d.textContent=txt; $("#authLog").appendChild(d); }
+function doLogin(){
+  const id=$("#loginId").value.trim().toUpperCase(), code=$("#loginCode").value.trim();
+  const log=$("#authLog"); log.innerHTML="";
+  if(!id||!code){ authLine("ERROR: Identification incomplete.","bad"); sfx("error"); return; }
+  $("#loginBtn").disabled=true;
+  const seq=["AUTHENTICATING...","SCANNING IDENTITY..."];
+  let i=0;
+  const step=()=>{
+    if(i<seq.length){ authLine(seq[i++]); setTimeout(step,420); return; }
+    const isAdmin=(id==="ADMIN"&&code==="1337");
+    const isStudent=(code==="2026"&&/^[A-Z0-9_-]{2,12}$/.test(id));
+    if(isAdmin){
+      save.session={id:"ADMIN",name:"GAME MASTER",role:"admin"}; persist();
+      authLine("ACCESS GRANTED.","ok"); authLine("CLEARANCE: SYSTEM ADMINISTRATOR","ok");
+      sfx("login"); setTimeout(()=>{ $("#loginBtn").disabled=false; buildNav(); showView("admin"); },600);
+    } else if(isStudent){
+      let st=save.students.find(s=>s.id===id);
+      if(!st){ st={id:id,name:id,team:"Alpha",xp:0,missions:0,active:true}; save.students.push(st); }
+      if(st.active===false){ authLine("ACCESS DENIED — this account is deactivated. See the Game Master.","bad"); sfx("error"); $("#loginBtn").disabled=false; return; }
+      save.session={id:id,name:st.name,role:"student"};
+      save.player.id=id; save.player.name=st.name;
+      persist();
+      authLine("ACCESS GRANTED.","ok"); authLine("WELCOME, "+st.name+".","ok"); authLine("CLEARANCE: CODEBREAKER","ok");
+      sfx("login");
+      setTimeout(()=>{ $("#loginBtn").disabled=false; buildNav(); updateHUD();
+        if(!save.seenCinematic){ showView("cinematic"); runCinematic(); } else showView("home");
+      },650);
+    } else {
+      authLine("ACCESS DENIED. The system does not know you.","bad");
+      authLine("HINT: Students use code 2026. Admins use 1337.","");
+      sfx("error"); $("#loginBtn").disabled=false;
+    }
+  };
+  step();
+}
+function doLogout(){ save.session=null; persist(); showView("landing"); }
+
+/* ---------------- cinematic ---------------- */
+let cineTimers=[];
+function runCinematic(){
+  cineTimers.forEach(clearTimeout); cineTimers=[];
+  const box=$("#cineLines"); box.innerHTML="";
+  const lines=[
+    {t:"CODEBITE CAMP // SECURE CHANNEL"},
+    {t:"YEAR 2026"},
+    {t:"SYSTEM STATUS: COMPROMISED",cls:"red"},
+    {t:"UNKNOWN ENTITY DETECTED"},
+    {t:"NULL",cls:"big null"},
+    {t:"“You were not supposed to be here.”"},
+    {t:"“Good.”"},
+    {t:"CODEBREAKER PROTOCOL ACTIVATED.",cls:"cyan"}
+  ];
+  lines.forEach((l,idx)=>{
+    cineTimers.push(setTimeout(()=>{
+      const d=document.createElement("div"); d.className="cine-line "+(l.cls||""); d.textContent=l.t; box.appendChild(d);
+      requestAnimationFrame(()=>d.classList.add("show"));
+      if(l.cls&&l.cls.includes("null")) sfx("chaos");
+    }, 500+idx*1050));
+  });
+  cineTimers.push(setTimeout(finishCinematic, 500+lines.length*1050+900));
+}
+function finishCinematic(){ cineTimers.forEach(clearTimeout); save.seenCinematic=true; persist(); showView("home"); }
+
+/* ---------------- home ---------------- */
+function renderHome(){
+  const p=save.player, done=completedCount();
+  $("#homeWelcome").textContent="WELCOME BACK, "+(p.name||"CODEBREAKER");
+  $("#homeProtocols").textContent=done+" / 8";
+  $("#homeProtocolsBar").style.width=(done/8*100)+"%";
+  const next=MISSIONS.find(m=>!save.progress[m.id]?.completed);
+  $("#homeNext").textContent=next?("Next: Mission "+next.num+" — "+next.title):"All protocols recovered";
+  $("#homeContinueTitle").textContent=next?("Mission "+next.num+" — "+next.title):"ALL PROTOCOLS RECOVERED";
+  $("#homeContinueDesc").textContent=next?next.briefing[0].text.replace(/<[^>]+>/g,""):"NULL is defeated. Enter the Hall of Codebreakers.";
+  $("#homeContinueBtn").textContent=next?"▶ Resume":"★ Hall of Codebreakers";
+  $("#homeContinueBtn").onclick=()=>{ sfx("click"); if(next) openMission(next.id); else showView("leaderboard"); };
+  $("#homeAvatar").textContent=(p.id||"CB").slice(0,2).toUpperCase();
+  $("#homeName").textContent=p.name||"CODEBREAKER";
+  $("#homeId").textContent="CODEBREAKER #"+String(p.id||"042").replace(/\D/g,"").padStart(3,"0");
+  $("#homeRank").textContent=rankFor(p.xp||0).name;
+  $("#homeXp").textContent=fmtNum(p.xp||0)+" XP";
+  const ann=save.announcements[save.announcements.length-1];
+  const banner=$("#announceBanner");
+  if(ann&&dismissedAnnouncement!==ann.time){ banner.classList.add("show"); $("#announceText").textContent="SYSTEM ALERT — "+ann.text; }
+  else banner.classList.remove("show");
+  updateHUD();
+}
+
+/* ---------------- missions list ---------------- */
+function renderMissions(){
+  const grid=$("#missionGrid"); grid.innerHTML="";
+  MISSIONS.forEach(m=>{
+    const prog=save.progress[m.id];
+    const unlocked=isUnlocked(m.id)&&save.missionEnabled?.[m.id]!==false;
+    const card=document.createElement("div");
+    card.className="card mission-card"+(unlocked?"":" locked");
+    card.innerHTML=
+      '<div style="display:flex;justify-content:space-between;align-items:start"><span class="num">'+m.num+'</span>'+
+      (prog?.completed?'<span class="tag cyan">✓ COMPLETE</span>':unlocked?'<span class="tag">UNLOCKED</span>':'<span class="tag red">🔒 LOCKED</span>')+'</div>'+
+      '<h3>'+m.title+'</h3><p>'+m.objective+'</p>'+
+      '<div class="mission-meta"><span class="tag cyan">'+m.concept+'</span><span class="tag">'+m.xp+' XP</span><span class="tag">⏱ '+fmtTime(m.target)+'</span>'+
+      (prog?.bestTime?'<span class="tag amber">BEST '+fmtTime(prog.bestTime)+'</span>':'')+'</div>';
+    if(unlocked) card.addEventListener("click",()=>{ sfx("click"); openMission(m.id); });
+    else card.addEventListener("click",()=>toast("LOCKED","Complete the previous mission to unlock this protocol.","red"));
+    grid.appendChild(card);
+  });
+}
+
+/* ---------------- mission play ---------------- */
+function openMission(id){
+  const m=missionById(id); if(!m) return;
+  if(!isUnlocked(id)||save.missionEnabled?.[id]===false){ toast("LOCKED","This protocol is not available yet.","red"); return; }
+  playState.mission=m; playState.world=m.world(); playState.elapsed=0; playState.hintsShown=0; playState.running=false; playState.chaosThisRun=false; playState.counted=false;
+  $("#playKicker").textContent="MISSION "+m.num+" · "+m.sector;
+  $("#playTitle").textContent=m.title;
+  $("#playConcept").textContent=m.concept;
+  $("#playAttempts").textContent="ATTEMPTS 0";
+  $("#playTimer").textContent="00:00";
+  $("#worldSector").textContent="SECTOR: "+m.sector;
+  $("#playBriefing").innerHTML=m.briefing.map(b=>'<div class="'+(b.who==="null"?"null":"byte")+'">'+b.text+'</div>').join("");
+  $("#playObjective").innerHTML="<b class='cyan'>OBJECTIVE:</b> "+esc(m.objective);
+  $("#codeEditor").value=m.starter;
+  $("#hintCount").textContent="HINTS: 0 / "+m.hints.length;
+  const c=$("#worldCanvas"); c.width=m.world().w*64; c.height=m.world().h*64;
+  clearConsole();
+  addConsole("NULL PROTOCOL // mission "+m.num+" loaded.","sys");
+  addConsole("BYTE is online. Type code, then RUN CODE.","byte");
+  addConsole("Objective: "+m.objective,"sys");
+  setConsoleState("IDLE");
+  refreshEditor(); renderWorld(playState.world);
+  $("#pausedOverlay").classList.toggle("show",!save.admin.live);
+  showView("mission");
+  clearInterval(playState.timer);
+  playState.timer=setInterval(()=>{ playState.elapsed++; $("#playTimer").textContent=fmtTime(playState.elapsed); },1000);
+}
+function malfunction(err){
+  addConsole("SYSTEM MALFUNCTION","err");
+  addConsole("BYTE HAS EXPLODED.","err");
+  addConsole("ERROR DETECTED — LINE "+String(err.line||"?").padStart(2,"0"),"err");
+  addConsole(err.message||"Something broke.","err");
+  addConsole("BYTE IS NOT HAPPY. Fix it and run again.","warn");
+  setConsoleState("ERROR"); sfx("error");
+}
+function runCode(submit){
+  if(playState.running) return;
+  if(!save.admin.live){ $("#pausedOverlay").classList.add("show"); return; }
+  const m=playState.mission; if(!m) return;
+  const code=$("#codeEditor").value;
+  clearConsole(); setConsoleState("RUNNING");
+  $("#runBtn").disabled=true; $("#submitBtn").disabled=true;
+  const world=m.world(); playState.world=world;
+  // chaos roll
+  const rolled=rollChaos(world);
+  playState.chaosThisRun=!!rolled;
+  const banner=$("#chaosBanner");
+  if(rolled){ banner.classList.add("show"); $("#chaosText").textContent=rolled.ev.text; }
+  else banner.classList.remove("show");
+  const env=newEnv();
+  const events=[];
+  const api=makeAPI(world,events,env,rolled?rolled.chaos:{});
+  if(rolled&&rolled.chaos.reversed){ const f=api.forward.bind(api), b=api.backward.bind(api); api.forward=b; api.backward=f; }
+  const ctx={world:world,events:events,api:api,globalEnv:env,line:1,steps:0};
+  let prog=save.progress[m.id]||(save.progress[m.id]={completed:false,bestTime:null,attempts:0,failedRuns:0});
+  prog.attempts++; save.player.totalAttempts=(save.player.totalAttempts||0)+1;
+  $("#playAttempts").textContent="ATTEMPTS "+prog.attempts;
+  let failed=false;
+  try{
+    const program=parseProgram(code);
+    execBlock(program,env,ctx);
+  }catch(err){
+    if(err&&err.isGameError){ malfunction(err); }
+    else if(err&&err.returnVal!==undefined){ /* top-level return: ignore */ }
+    else { malfunction({line:ctx.line,message:(err&&err.message)?err.message:"Unexpected system error."}); }
+    failed=true;
+  }
+  if(failed){
+    prog.failedRuns++; save.player.bugsFixed=(save.player.bugsFixed||0)+1;
+    if(save.player.bugsFixed>=5) unlockAchievement("bug_hunter");
+    persist(); $("#runBtn").disabled=false; $("#submitBtn").disabled=false; return;
+  }
+  if(typeof env.vars.energy==="number") world.energy=env.vars.energy;
+  animateEvents(events,()=>{
+    renderWorld(world);
+    $("#runBtn").disabled=false; $("#submitBtn").disabled=false;
+    if(!submit){
+      addConsole("Code executed cleanly. Press SUBMIT PROTOCOL to verify the objective.","ok");
+      setConsoleState("IDLE"); sfx("success"); persist(); return;
+    }
+    const res=m.check(world,env);
+    if(res.pass){ completeMission(rolled?rolled.chaos:null); }
+    else{
+      prog.failedRuns++; persist();
+      addConsole("EXECUTION FAILED — "+res.msg,"err");
+      addConsole("BYTE: “...that was probably not supposed to happen.” Try again.","byte");
+      setConsoleState("FAILED"); sfx("error");
+    }
+  });
+}
+function completeMission(){
+  const m=playState.mission, prog=save.progress[m.id];
+  const firstTime=!prog.completed;
+  prog.completed=true;
+  if(prog.bestTime==null||playState.elapsed<prog.bestTime) prog.bestTime=playState.elapsed;
+  save.player.totalSuccess=(save.player.totalSuccess||0)+1;
+  save.player.timePlayed=(save.player.timePlayed||0)+playState.elapsed;
+  const xpBefore=save.player.xp||0;
+  let gain=m.xp, breakdown=[["Protocol recovered",m.xp]];
+  if(playState.elapsed<=m.target){ gain+=150; breakdown.push(["Speed bonus",150]); }
+  if(prog.failedRuns===0){ gain+=100; breakdown.push(["Zero-error bonus",100]); }
+  save.player.xp=xpBefore+gain;
+  const rankBefore=rankFor(xpBefore).name, rankAfter=rankFor(save.player.xp).name;
+  const achBefore=Object.keys(save.achievements).length;
+  unlockAchievement("first_blood");
+  if(playState.elapsed<=m.target) unlockAchievement("speed_demon");
+  if(prog.failedRuns===0) unlockAchievement("zero_errors");
+  if(playState.chaosThisRun){ save.player.chaosSurvived=(save.player.chaosSurvived||0)+1; unlockAchievement("chaos_agent"); }
+  playState.counted=true;
+  if(m.id==="m7") unlockAchievement("bug_hunter");
+  if(m.id==="m8") unlockAchievement("null_nightmare");
+  if(completedCount()>=8) unlockAchievement("system_architect");
+  if(rankFor(save.player.xp).xp>=2400) unlockAchievement("elite_rank");
+  const newAch=Object.keys(save.achievements).length-achBefore;
+  persist(); updateHUD(); sfx("victory");
+  setConsoleState("ACCEPTED");
+  addConsole("✓ PROTOCOL ACCEPTED — "+m.title+" complete. +"+gain+" XP","ok");
+  if(m.id==="m8"){ setTimeout(showFinal,900); return; }
+  const next=MISSIONS[MISSIONS.findIndex(x=>x.id===m.id)+1];
+  showModal(
+    '<div class="h-title">MISSION COMPLETE</div>'+
+    '<h2>'+m.num+" — "+m.title+'</h2>'+
+    '<div class="xp-big">+'+gain+' XP</div>'+
+    '<div class="mono dim" style="font-size:12px;line-height:2;text-align:left;max-width:320px;margin:0 auto">'+
+      breakdown.map(b=>'<div style="display:flex;justify-content:space-between"><span>'+b[0]+'</span><span class="cyan">+'+b[1]+'</span></div>').join("")+
+      '<div style="display:flex;justify-content:space-between"><span>Time</span><span>'+fmtTime(playState.elapsed)+'</span></div>'+
+      '<div style="display:flex;justify-content:space-between"><span>Attempts</span><span>'+prog.attempts+'</span></div>'+
+    '</div>'+
+    (rankBefore!==rankAfter?'<div class="tag amber" style="margin-top:14px">★ RANK UP — '+rankAfter+'</div>':'')+
+    (newAch>0?'<div class="tag cyan" style="margin-top:14px">★ '+newAch+' ACHIEVEMENT'+(newAch>1?"S":"")+' UNLOCKED</div>':'')+
+    '<div style="display:flex;gap:10px;justify-content:center;margin-top:22px;flex-wrap:wrap">'+
+      (next?'<button class="btn solid" data-action="next" data-arg="'+next.id+'">Next Mission ▸</button>':'')+
+      '<button class="btn" data-action="replay">Replay</button>'+
+      '<button class="btn ghost" data-action="goto" data-arg="missions">Missions</button>'+
+    '</div>'
+  );
+}
+function showFinal(){
+  const p=save.player;
+  $("#finalStats").innerHTML=
+    statRow("RANK",rankFor(p.xp||0).name)+statRow("XP",fmtNum(p.xp||0))+
+    statRow("MISSIONS",completedCount()+" / 8")+statRow("TIME",fmtTime(p.timePlayed||0))+
+    statRow("BUGS FIXED",p.bugsFixed||0)+statRow("ACHIEVEMENTS",Object.keys(save.achievements).length+" / "+ACHIEVEMENTS.length);
+  showView("final"); sfx("victory");
+}
+function statRow(k,v){ return '<div class="card" style="padding:12px 14px"><div class="stat-lbl">'+k+'</div><div class="mono" style="font-size:18px;color:var(--cyan2)">'+v+'</div></div>'; }
+
+/* ---------------- map ---------------- */
+function renderMap(){
+  const pos=[[400,60],[300,140],[500,140],[300,230],[500,230],[300,320],[500,320],[400,420]];
+  const names=["NULL CORE","SECURITY GRID","LAB","ARCHIVE","ROBOTICS","MEMORY","ENTRY NODE","WAKE UP"];
+  let svg='<svg viewBox="0 0 800 480" style="width:100%;height:auto" role="img" aria-label="System map">';
+  for(let i=0;i<MISSIONS.length-1;i++){
+    const a=pos[i+1],b=pos[i];
+    const done=save.progress[MISSIONS[i].id]?.completed;
+    svg+='<line class="map-link'+(done?" done":"")+'" x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'"/>';
+  }
+  MISSIONS.forEach((m,i)=>{
+    const done=!!save.progress[m.id]?.completed, un=isUnlocked(m.id);
+    const cls=done?"done":un?"current":"locked";
+    svg+='<g class="map-node '+cls+'" data-mission="'+m.id+'" tabindex="0" role="button" aria-label="'+m.title+'">'+
+      '<circle class="core" cx="'+pos[i][0]+'" cy="'+pos[i][1]+'" r="26"/>'+
+      '<text x="'+pos[i][0]+'" y="'+(pos[i][1]+4)+'" text-anchor="middle">'+m.num+'</text>'+
+      '<text x="'+pos[i][0]+'" y="'+(pos[i][1]+44)+'" text-anchor="middle">'+(i===0?"NULL CORE":m.title)+'</text></g>';
+  });
+  svg+='</svg>';
+  $("#mapSvg").innerHTML=svg;
+  $$("#mapSvg .map-node").forEach(n=>{
+    const go=()=>{ const id=n.dataset.mission; if(isUnlocked(id)) openMission(id); else toast("LOCKED","Complete the previous protocol first.","red"); };
+    n.addEventListener("click",go);
+    n.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); go(); } });
+  });
+}
+
+/* ---------------- profile ---------------- */
+function renderProfile(){
+  const p=save.player, xp=p.xp||0, r=rankFor(xp), nx=nextRank(xp);
+  const rate=p.totalAttempts?Math.round((p.totalSuccess||0)/p.totalAttempts*100):0;
+  const curIdx=RANKS.findIndex(k=>k.name===r.name);
+  $("#profileBody").innerHTML=
+  '<div class="card" style="margin-bottom:18px"><div class="profile-head">'+
+    '<div class="avatar">'+(p.id||"CB").slice(0,2).toUpperCase()+'</div>'+
+    '<div style="flex:1;min-width:220px">'+
+      '<div class="mono" style="font-size:24px">'+(p.name||"CODEBREAKER")+'</div>'+
+      '<div class="mono dim" style="font-size:11px;letter-spacing:.14em">CODEBREAKER #'+String(p.id||"042").replace(/\D/g,"").padStart(3,"0")+' · CLEARANCE: CODEBREAKER</div>'+
+      '<div style="margin-top:10px"><span class="tag cyan">'+r.name+'</span> <span class="tag">'+fmtNum(xp)+' XP</span>'+(nx?' <span class="tag amber">'+fmtNum(nx.xp-xp)+' XP TO '+nx.name+'</span>':' <span class="tag amber">MAX RANK</span>')+'</div>'+
+      '<div class="bar" style="margin-top:12px"><i style="width:'+(nx?Math.min(100,Math.round((xp-r.xp)/(nx.xp-r.xp)*100)):100)+'%"></i></div>'+
+      '<div class="rank-pips">'+RANKS.map((k,i)=>'<span class="'+(i<=curIdx?"hit":"")+'">'+k.name+'</span>').join("")+'</div>'+
+    '</div></div></div>'+
+  '<div class="grid4" style="margin-bottom:18px">'+
+    statCard(fmtNum(xp),"Experience (XP)")+statCard(completedCount()+" / 8","Missions complete")+
+    statCard(rate+"%","Success rate")+statCard(fmtTime(p.timePlayed||0),"Time in system")+
+    statCard(p.bugsFixed||0,"Bugs fixed")+statCard(p.totalAttempts||0,"Code runs")+
+    statCard(p.chaosSurvived||0,"Chaos events survived")+statCard(Object.keys(save.achievements).length+" / "+ACHIEVEMENTS.length,"Achievements")+
+  '</div>'+
+  '<div class="grid2">'+
+    '<div class="card"><div class="h-title">System Settings</div>'+
+      '<label class="switch" style="margin-top:14px"><input type="checkbox" id="setSound" '+(save.settings.sound?"checked":"")+'> Sound effects</label>'+
+      '<label class="switch" style="margin-top:10px"><input type="checkbox" id="setMotion" '+(save.settings.motion?"checked":"")+'> Animations & motion</label>'+
+      '<p class="dim" style="font-size:12px;margin-top:12px;line-height:1.6">Sound is off by default. Animations can be reduced for low-end school computers.</p></div>'+
+    '<div class="card"><div class="h-title">Danger Zone</div>'+
+      '<p class="dim" style="font-size:13px;margin:12px 0;line-height:1.6">Reset all progress, XP and achievements on this device. The system will forget you.</p>'+
+      '<button class="btn danger sm" id="resetProgressBtn">Reset Progress</button></div>'+
+  '</div>';
+  $("#setSound").addEventListener("change",e=>{ save.settings.sound=e.target.checked; persist(); updateHUD(); if(save.settings.sound) sfx("click"); });
+  $("#setMotion").addEventListener("change",e=>{ save.settings.motion=e.target.checked; document.body.classList.toggle("reduced",!save.settings.motion); persist(); });
+  $("#resetProgressBtn").addEventListener("click",()=>{
+    showModal('<div class="h-title red">CONFIRM RESET</div><h2>Forget everything?</h2><p class="dim" style="line-height:1.6">XP, missions, achievements — all gone. NULL wins this round.</p>'+
+    '<div style="display:flex;gap:10px;justify-content:center;margin-top:20px"><button class="btn danger" data-action="wipe">Yes, reset</button><button class="btn ghost" data-action="close">Cancel</button></div>');
+  });
+}
+function statCard(n,l){ return '<div class="card"><div class="stat-num">'+n+'</div><div class="stat-lbl">'+l+'</div></div>'; }
+
+/* ---------------- leaderboard ---------------- */
+function renderLeaderboard(){
+  const p=save.player;
+  const rows=BOTS.map(b=>({name:b.name,xp:b.xp,rank:rankFor(b.xp).name,missions:b.missions,bugs:b.bugs,best:b.best,me:false}));
+  rows.push({name:(p.codename||p.name||"YOU")+" (YOU)",xp:p.xp||0,rank:rankFor(p.xp||0).name,missions:completedCount(),bugs:p.bugsFixed||0,best:"—",me:true});
+  rows.sort((a,b)=>b.xp-a.xp);
+  const byBugs=[...rows].sort((a,b)=>b.bugs-a.bugs)[0];
+  const byMissions=[...rows].sort((a,b)=>b.missions-a.missions)[0];
+  const byXp=rows[0];
+  const fastest=BOTS.reduce((a,b)=>a.best<b.best?a:b);
+  $("#lbCategories").innerHTML=
+    statCard(byXp.name,"Highest XP")+statCard(byBugs.name+" · "+byBugs.bugs,"Most bugs fixed")+
+    statCard(byMissions.name+" · "+byMissions.missions+"/8","Most missions")+statCard(fastest.name+" · "+fastest.best,"Fastest solver");
+  let html='<thead><tr><th>#</th><th>Codebreaker</th><th>XP</th><th>Rank</th><th>Missions</th><th>Bugs fixed</th></tr></thead><tbody>';
+  rows.forEach((r,i)=>{ html+='<tr class="'+(r.me?"me":"")+'"><td>'+String(i+1).padStart(2,"0")+'</td><td>'+esc(r.name)+'</td><td>'+fmtNum(r.xp)+'</td><td>'+r.rank+'</td><td>'+r.missions+' / 8</td><td>'+r.bugs+'</td></tr>'; });
+  $("#lbTable").innerHTML=html+'</tbody>';
+}
+
+/* ---------------- achievements ---------------- */
+function renderAchievements(){
+  $("#achCount").textContent=Object.keys(save.achievements).length+" / "+ACHIEVEMENTS.length+" unlocked";
+  $("#achGrid").innerHTML=ACHIEVEMENTS.map(a=>{
+    const un=save.achievements[a.id];
+    return '<div class="card ach-card'+(un?" unlocked":"")+'"><div class="ico">'+a.ico+'</div><h4>'+a.name+'</h4><p>'+a.desc+'</p>'+
+      (un?'<div class="when">✓ UNLOCKED</div>':'<div class="when" style="color:var(--dim2)">LOCKED</div>')+'</div>';
+  }).join("");
+}
+
+/* ---------------- developer ---------------- */
+let devRevealed=false;
+function renderDeveloper(){
+  unlockAchievement("dev_discovery");
+  const stage=$("#devStage");
+  if(devRevealed){ stage.innerHTML=devCardHTML(); bindDevTilt(); return; }
+  stage.innerHTML='<div style="text-align:center;width:100%"><div class="h-title">SYSTEM ARCHIVE</div>'+
+    '<div class="dev-progress"><div class="bar"><i id="devBar" style="width:0%"></i></div>'+
+    '<div class="mono dim" style="font-size:12px;margin-top:10px" id="devMsg">ACCESSING DEVELOPER ARCHIVE...</div></div></div>';
+  let pct=0;
+  const iv=setInterval(()=>{
+    pct+=Math.random()*16+6;
+    if(pct>=100){ pct=100; clearInterval(iv);
+      $("#devMsg").textContent="IDENTITY FOUND. CREATOR IDENTIFIED.";
+      setTimeout(()=>{ devRevealed=true; stage.innerHTML=devCardHTML(); bindDevTilt(); sfx("achievement"); },650);
+    }
+    const b=$("#devBar"); if(b) b.style.width=pct+"%";
+  },180);
+}
+function devCardHTML(){
+  const d=CONFIG.developer;
+  return '<div class="dev-card card" id="devCard">'+
+    '<div class="dev-id">Hidden Room // Developer Archive · '+CONFIG.eventName+'</div>'+
+    '<div class="dev-name">'+esc(d.name)+'</div>'+
+    '<div class="dev-role">'+esc(d.role)+'</div>'+
+    '<p style="line-height:1.75;color:#cfe0ec;margin:18px 0;font-size:15px">'+esc(d.bio)+'</p>'+
+    '<div class="h-title" style="margin:18px 0 8px">Skills & Technologies</div>'+
+    d.skills.map(s=>'<span class="skill-chip">'+esc(s)+'</span>').join("")+
+    '<div class="h-title" style="margin:22px 0 4px">Projects</div>'+
+    d.projects.map(p=>'<div class="proj"><h4>'+esc(p.name)+'</h4><p>'+esc(p.desc)+'</p></div>').join("")+
+    '<div class="quote">'+esc(d.philosophy)+'</div>'+
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">'+
+      '<a class="btn sm" href="'+d.links.github+'" target="_blank" rel="noopener">GitHub</a>'+
+      '<a class="btn sm" href="'+d.links.portfolio+'" target="_blank" rel="noopener">Portfolio</a>'+
+      '<a class="btn sm" href="'+d.links.contact+'" target="_blank" rel="noopener">Contact</a>'+
+      '<button class="btn ghost sm" data-goto="home">← Back to Command Center</button>'+
+    '</div></div>';
+}
+function bindDevTilt(){
+  const card=$("#devCard"); if(!card) return;
+  if(!save.settings.motion) return;
+  card.addEventListener("mousemove",e=>{
+    const r=card.getBoundingClientRect();
+    const x=(e.clientX-r.left)/r.width-.5, y=(e.clientY-r.top)/r.height-.5;
+    card.style.transform="perspective(900px) rotateY("+(x*5)+"deg) rotateX("+(-y*5)+"deg)";
+  });
+  card.addEventListener("mouseleave",()=>{ card.style.transform=""; });
+}
+
+/* ---------------- admin ---------------- */
+function renderAdmin(){
+  const students=save.students;
+  const active=students.filter(s=>s.active!==false).length;
+  const totalMissions=students.reduce((a,s)=>a+(s.missions||0),0)+completedCount();
+  const totalXp=students.reduce((a,s)=>a+(s.xp||0),0)+(save.player.xp||0);
+  const avg=students.length?Math.round(students.reduce((a,s)=>a+(s.missions||0),0)/students.length/8*100):0;
+  let html='<div class="grid4" style="margin-bottom:18px">'+
+    statCard(students.length,"Registered")+statCard(active,"Active")+
+    statCard(totalMissions,"Missions completed")+statCard(fmtNum(totalXp),"Total XP")+
+    statCard(avg+"%","Avg completion")+statCard(save.admin.live?"LIVE":"PAUSED","Game status")+
+    statCard(save.admin.chaos?"ON":"OFF","Chaos mode")+statCard(save.announcements.length,"Announcements")+'</div>';
+  html+='<div class="admin-grid">'+
+    '<div class="card"><div class="h-title">Game Control</div>'+
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">'+
+        '<button class="btn sm '+(save.admin.live?"danger":"solid")+'" id="admLive">'+(save.admin.live?"⏸ Pause Game":"▶ Resume Game")+'</button>'+
+        '<button class="btn sm" id="admChaos">'+(save.admin.chaos?"🌀 Chaos: ON":"Chaos: OFF")+'</button>'+
+        '<button class="btn ghost sm" id="admResetLb">Reset Leaderboard</button>'+
+      '</div>'+
+      '<div class="field" style="margin-top:18px"><label for="admAnnounce">Broadcast announcement</label>'+
+      '<textarea id="admAnnounce" rows="2" placeholder="e.g. Mission 04 is now unlocked. Good luck, Codebreakers."></textarea></div>'+
+      '<button class="btn solid sm" id="admBroadcast">🚨 Broadcast to all students</button>'+
+      '<div class="h-title" style="margin-top:24px">Mission Control</div>'+
+      '<div style="margin-top:10px">'+MISSIONS.map(m=>'<label class="switch" style="display:flex;margin:6px 0"><input type="checkbox" class="admMissionToggle" data-id="'+m.id+'" '+(save.missionEnabled?.[m.id]!==false?"checked":"")+'> '+m.num+" — "+m.title+'</label>').join("")+'</div>'+
+    '</div>'+
+    '<div class="card"><div class="h-title">Student Management</div>'+
+      '<div style="overflow-x:auto;margin-top:12px"><table class="admin"><thead><tr><th>ID</th><th>Name</th><th>Team</th><th>XP</th><th>Missions</th><th>Status</th><th></th></tr></thead><tbody>'+
+      students.map(s=>'<tr><td class="mono">'+esc(s.id)+'</td><td>'+esc(s.name)+'</td><td>'+esc(s.team||"—")+'</td><td>'+fmtNum(s.xp||0)+'</td><td>'+(s.missions||0)+' / 8</td>'+
+        '<td><span class="pill '+(s.active!==false?"on":"off")+'">'+(s.active!==false?"ACTIVE":"OFF")+'</span></td>'+
+        '<td style="white-space:nowrap"><button class="btn ghost sm admToggle" data-id="'+esc(s.id)+'">'+(s.active!==false?"Deactivate":"Activate")+'</button> '+
+        '<button class="btn ghost sm admReset" data-id="'+esc(s.id)+'">Reset</button></td></tr>').join("")+
+      '</tbody></table></div>'+
+      '<div class="h-title" style="margin-top:22px">Add Student</div>'+
+      '<div class="grid2" style="margin-top:10px;gap:10px">'+
+        '<div class="field"><label>Student ID</label><input id="admNewId" placeholder="CB008"></div>'+
+        '<div class="field"><label>Name</label><input id="admNewName" placeholder="Name"></div>'+
+        '<div class="field"><label>Team</label><input id="admNewTeam" placeholder="Alpha"></div>'+
+        '<div class="field"><label>&nbsp;</label><button class="btn sm" id="admAddStudent" style="width:100%;justify-content:center">Create Student</button></div>'+
+      '</div>'+
+      '<div class="h-title" style="margin-top:22px">CSV Import</div>'+
+      '<div class="field" style="margin-top:10px"><label>Format: name,email,student_id,team</label><textarea id="admCsv" rows="3" placeholder="Rahim,rahim@email.com,CB001,Alpha"></textarea></div>'+
+      '<button class="btn sm" id="admImport">Import Students</button>'+
+      '<button class="btn solid sm" id="admPlay" style="margin-top:22px">▶ Play as Demo Student (CB042)</button>'+
+    '</div></div>';
+  $("#adminBody").innerHTML=html;
+  $("#admLive").addEventListener("click",()=>{ save.admin.live=!save.admin.live; persist(); toast("GAME CONTROL",save.admin.live?"Game is LIVE.":"Game PAUSED for all students.",save.admin.live?"":"red"); renderAdmin(); });
+  $("#admChaos").addEventListener("click",()=>{ save.admin.chaos=!save.admin.chaos; persist(); toast("CHAOS MODE",save.admin.chaos?"Chaos events will strike more often.":"Chaos mode off."); renderAdmin(); });
+  $("#admResetLb").addEventListener("click",()=>{ BOTS.forEach(b=>b.xp=Math.max(100,b.xp-Math.floor(Math.random()*300))); toast("LEADERBOARD","Standings reshuffled. The race is on."); });
+  $("#admBroadcast").addEventListener("click",()=>{ const t=$("#admAnnounce").value.trim(); if(!t) return; save.announcements.push({text:t,time:Date.now()}); persist(); toast("🚨 BROADCAST SENT",t); $("#admAnnounce").value=""; renderAdmin(); });
+  $$(".admMissionToggle").forEach(cb=>cb.addEventListener("change",()=>{ save.missionEnabled=save.missionEnabled||{}; save.missionEnabled[cb.dataset.id]=cb.checked; persist(); }));
+  $$(".admToggle").forEach(b=>b.addEventListener("click",()=>{ const s=save.students.find(x=>x.id===b.dataset.id); if(s){ s.active=s.active===false?true:false; persist(); renderAdmin(); } }));
+  $$(".admReset").forEach(b=>b.addEventListener("click",()=>{ const s=save.students.find(x=>x.id===b.dataset.id); if(s){ s.xp=0; s.missions=0; persist(); renderAdmin(); toast("RESET",s.id+" progress reset."); } }));
+  $("#admAddStudent").addEventListener("click",()=>{
+    const id=$("#admNewId").value.trim().toUpperCase(), name=$("#admNewName").value.trim(), team=$("#admNewTeam").value.trim()||"Alpha";
+    if(!id||!name){ toast("ERROR","Student ID and name are required.","red"); return; }
+    if(save.students.some(s=>s.id===id)){ toast("ERROR","A student with ID "+id+" already exists.","red"); return; }
+    save.students.push({id:id,name:name,team:team,xp:0,missions:0,active:true}); persist(); toast("STUDENT CREATED",id+" · "+name+" · Access code: 2026"); renderAdmin();
+  });
+  $("#admImport").addEventListener("click",()=>{
+    const rows=$("#admCsv").value.split("\n").map(r=>r.trim()).filter(Boolean); let added=0;
+    rows.forEach(r=>{ const parts=r.split(",").map(s=>s.trim()); if(parts.length<3) return;
+      const [name,email,sid,team]=parts; const id=(sid||"").toUpperCase();
+      if(!id||save.students.some(s=>s.id===id)) return;
+      save.students.push({id:id,name:name||id,team:team||"Alpha",xp:0,missions:0,active:true}); added++; });
+    persist(); toast("IMPORT COMPLETE",added+" student(s) added. Access code for all: 2026"); renderAdmin();
+  });
+  $("#admPlay").addEventListener("click",()=>{ save.session={id:"CB042",name:"TAWSIF",role:"student"}; save.player.id="CB042"; save.player.name="TAWSIF"; persist(); buildNav(); showView("home"); });
+}
+
+/* ---------------- modal ---------------- */
+function showModal(html){ $("#modalBox").innerHTML=html; $("#modalOverlay").classList.add("show"); }
+function closeModal(){ $("#modalOverlay").classList.remove("show"); }
+$("#modalBox").addEventListener("click",e=>{
+  const btn=e.target.closest("[data-action]"); if(!btn) return;
+  const a=btn.dataset.action, arg=btn.dataset.arg;
+  if(a==="close") closeModal();
+  if(a==="next"){ closeModal(); openMission(arg); }
+  if(a==="replay"){ closeModal(); openMission(playState.mission.id); }
+  if(a==="goto"){ closeModal(); showView(arg); }
+  if(a==="wipe"){ localStorage.removeItem(SAVE_KEY); location.reload(); }
+});
+$("#modalOverlay").addEventListener("click",e=>{ if(e.target.id==="modalOverlay") closeModal(); });
+
+/* ---------------- easter eggs ---------------- */
+let keyBuf="";
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA") return;
+  keyBuf=(keyBuf+e.key).slice(-12);
+  if(keyBuf.endsWith("404")){
+    unlockAchievement("secret_404");
+    showModal('<div class="egg"><div class="big">> YOU WEREN’T SUPPOSED TO FIND THIS.</div>'+
+      '<p class="dim" style="margin-top:10px">ERROR 404: REALITY NOT FOUND.<br>The system thanks you for your curiosity, Codebreaker.</p>'+
+      '<button class="btn sm" data-action="close" style="margin-top:18px">Return to the mission</button></div>');
+    keyBuf="";
+  }
+});
+$("#hiddenTerminal").addEventListener("click",()=>{
+  unlockAchievement("secret_404");
+  showModal('<div class="egg"><div class="big">&gt; HELLO, TRAVELER.</div>'+
+    '<p class="dim" style="margin-top:10px">You clicked the tiny blinking dot. Most people never notice it.<br>NULL left a note here: “see you at the core.”</p>'+
+    '<button class="btn sm" data-action="close" style="margin-top:18px">Close terminal</button></div>');
+});
+
+/* ---------------- global bindings ---------------- */
+document.addEventListener("click",e=>{
+  const g=e.target.closest("[data-goto]");
+  if(g){ sfx("click"); showView(g.dataset.goto); }
+});
+$("#enterBtn").addEventListener("click",()=>{ sfx("click"); showView("login"); });
+$("#landingDevBtn").addEventListener("click",()=>{ sfx("click"); showView("developer"); });
+$("#backLandingBtn").addEventListener("click",()=>showView("landing"));
+$("#loginBtn").addEventListener("click",doLogin);
+$("#loginCode").addEventListener("keydown",e=>{ if(e.key==="Enter") doLogin(); });
+$("#loginId").addEventListener("keydown",e=>{ if(e.key==="Enter") doLogin(); });
+$("#logoutBtn").addEventListener("click",()=>{ sfx("click"); doLogout(); });
+$("#logoBtn").addEventListener("click",()=>{ sfx("click"); showView("home"); });
+$("#soundBtn").addEventListener("click",()=>{ save.settings.sound=!save.settings.sound; persist(); updateHUD(); if(save.settings.sound) sfx("click"); });
+$("#cineSkip").addEventListener("click",finishCinematic);
+$("#announceClose").addEventListener("click",()=>{ const ann=save.announcements[save.announcements.length-1]; if(ann) dismissedAnnouncement=ann.time; $("#announceBanner").classList.remove("show"); });
+$("#missionBack").addEventListener("click",()=>showView("missions"));
+$("#runBtn").addEventListener("click",()=>runCode(false));
+$("#submitBtn").addEventListener("click",()=>runCode(true));
+$("#resetBtn").addEventListener("click",()=>{ if(playState.mission){ $("#codeEditor").value=playState.mission.starter; playState.world=playState.mission.world(); renderWorld(playState.world); refreshEditor(); addConsole("World reset. BYTE is back at the start.","sys"); } });
+$("#hintBtn").addEventListener("click",()=>{
+  const m=playState.mission; if(!m) return;
+  if(playState.hintsShown>=m.hints.length){ addConsole("No more hints. BYTE believes in you.","warn"); return; }
+  addConsole("HINT: "+m.hints[playState.hintsShown],"warn");
+  playState.hintsShown++;
+  $("#hintCount").textContent="HINTS: "+playState.hintsShown+" / "+m.hints.length;
+  sfx("click");
+});
+$("#finalLbBtn").addEventListener("click",()=>showView("leaderboard"));
+$("#finalReplayBtn").addEventListener("click",()=>showView("missions"));
+const editor=$("#codeEditor");
+editor.addEventListener("input",refreshEditor);
+editor.addEventListener("scroll",syncScroll);
+editor.addEventListener("keydown",e=>{
+  if(e.key==="Tab"){ e.preventDefault(); const s=editor.selectionStart; editor.value=editor.value.slice(0,s)+"    "+editor.value.slice(editor.selectionEnd); editor.selectionStart=editor.selectionEnd=s+4; refreshEditor(); }
+  if((e.ctrlKey||e.metaKey)&&e.key==="Enter"){ e.preventDefault(); runCode(false); }
+});
+
+/* ---------------- init ---------------- */
+document.body.classList.toggle("reduced",!save.settings.motion);
+buildNav(); updateHUD();
+if(save.session){ buildNav(); showView("home"); }
+else showView("landing");
+</script>
+</body>
+</html>

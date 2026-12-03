@@ -1,0 +1,35 @@
+# dependencies
+node_modules/
+.venv/
+__pycache__/
+*.py[cod]
+
+# builds
+.next/
+out/
+dist/
+build/
+coverage/
+
+# local env / secrets
+.env
+.env.local
+*.env
+!.env.example
+
+# databases & logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+npm-debug.log*
+
+# os / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# python/test caches
+.pytest_cache/
+tsconfig.tsbuildinfo
