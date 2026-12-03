@@ -15,6 +15,7 @@ import Image from "next/image";
 import { ChangeEvent, FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Mission } from "@/lib/missions";
 import { commandReference, fallbackMissions, missionBrief } from "@/lib/missions";
+import { codeChecks } from "@/lib/missionChecks";
 import { previewActions } from "@/lib/safePreview";
 import { makeMissionWorld, runSafeProgram } from "@/lib/pythonEngine";
 
@@ -34,8 +35,8 @@ const ACHIEVEMENTS:Achievement[]=[
   {id:"speedrunner",title:"Speedrunner",description:"Finish a mission in record time.",icon:"⚡"},
   {id:"no_hints",title:"Independent",description:"Complete a mission without a hint.",icon:"🧠"},
   {id:"chaos_agent",title:"Chaos Agent",description:"Survive a system anomaly.",icon:"🌀"},
-  {id:"null_slayer",title:"NULL Slayer",description:"Restore all eight protocols.",icon:"👑"},
-  {id:"explorer",title:"Explorer",description:"Visit every system sector.",icon:"🗺️"},
+  {id:"null_slayer",title:"System Restorer",description:"Bring all eight programs back online.",icon:"👑"},
+  {id:"explorer",title:"Explorer",description:"Visit every part of the terminal.",icon:"🗺️"},
   {id:"easter_egg",title:"Signal Found",description:"Discover a hidden terminal.",icon:"👁️"},
   {id:"clean_code",title:"Clean Code",description:"Complete a run without errors.",icon:"✨"},
   {id:"team_player",title:"Team Player",description:"Support another Codebreaker.",icon:"🤝"},
@@ -218,7 +219,7 @@ export default function GameShell(){
     if(!mission.enabled){notify("This mission is currently offline.");return;}
     if(user?.role!=="admin"&&!progress[mission.id]?.completed){
       const index=missions.findIndex(m=>m.id===mission.id);const prior=missions.slice(0,index).filter(m=>m.enabled);
-      if(prior.some(m=>!progress[m.id]?.completed)){notify("Complete the previous protocol to unlock this sector.");return;}
+      if(prior.some(m=>!progress[m.id]?.completed)){notify("Finish the mission before this one to unlock it.");return;}
     }
     try{await api(`/api/missions/${mission.id}/start`,{method:"POST",body:"{}"});}catch(e){notify(e instanceof Error?e.message:"Unable to start mission");return;}
     setSelectedMission(mission);setCode(missionBrief[mission.id].starter);
@@ -230,12 +231,13 @@ export default function GameShell(){
     try{
       const result=await api<any>(`/api/missions/${selectedMission.id}/submit`,{method:"POST",body:JSON.stringify({mission_id:selectedMission.id,code})});
       if(!result.accepted){playSound("error");setOutput(["SYSTEM MALFUNCTION — CODE BLOCKED.",...(result.errors||[]).map((x:any)=>`Line ${x.line??"?"}: ${x.message}`)]);return;}
-      const sim=runSafeProgram(code,selectedMission.id,status.chaos?{gravity:true}:{});
-      if(status.chaos&&sim.check.pass){sim.check={pass:false,msg:"CHAOS EVENT: gravity doubled every forward(). Solve this run without a chaos surge, or wait it out."};}
+      const sim=runSafeProgram(code,selectedMission.id);
       setWorldData(sim.world);setRobotStep(sim.world.robot.x);
       const worldLog=(sim.events||[]).filter((event:any)=>event.kind==="log").map((event:any)=>event.msg);
+      const local=localGrade(selectedMission.id,sim);
       const log=["CODE PARSED. Safe syntax confirmed.",...worldLog];
-      if(result.objective_pass&&sim.check.pass){
+      if(local.pass===false&&!sim.error)log.push(local.msg);
+      if(result.objective_pass&&local.pass){
         log.push("MISSION OBJECTIVE VERIFIED BY SERVER.");
         const elapsed=Math.max(1,Math.round((Date.now()-missionStartedAt.current)/1000));
         const completed=await api<any>(`/api/missions/${selectedMission.id}/complete`,{method:"POST",body:JSON.stringify({elapsed_seconds:elapsed})});
@@ -243,24 +245,24 @@ export default function GameShell(){
         setOutput(log);await loadProgress();playSound("success");
         if(completed.first_completion){
           const earned:string[]=[];
-          if(selectedMission.id==="m1")earned.push("first_steps");
-          if(selectedMission.id==="m7")earned.push("bug_hunter");
-          if(selectedMission.id==="m8")earned.push("null_slayer");
+          if(selectedMission.id==="p1")earned.push("first_steps");
+          if(selectedMission.id==="p7")earned.push("bug_hunter");
+          if(selectedMission.id==="p8")earned.push("null_slayer");
           if(elapsed<60)earned.push("speedrunner");
           if(!showHint)earned.push("no_hints");
           if(status.chaos)earned.push("chaos_agent");
-          if(selectedMission.id==="m8")earned.push("explorer");
+          if(selectedMission.id==="p8")earned.push("explorer");
           if((user?.xp||0)+completed.xp_gained>=2600)earned.push("elite_rank");
           for(const achievementId of earned){
             const evidence=achievementId==="speedrunner"?`${selectedMission.id}:fast`:undefined;
             await unlock(achievementId,evidence);
           }
         }
-        if(selectedMission.id==="m8")setTimeout(()=>setView("final"),1100);
+        if(selectedMission.id==="p8")setTimeout(()=>setView("final"),1100);
         else setCompleteModal({mission:selectedMission,xp:completed.xp_gained});
       }else{
         playSound("error");
-        setOutput([...log,result.objective_message||sim.check.msg||"Objective incomplete. Try again."]);
+        setOutput([...log,result.objective_message||local.msg||"Objective incomplete. Try again."]);
       }
     }catch(error){setOutput([`CONNECTION ERROR: ${error instanceof Error?error.message:"Could not reach validator."}`]);playSound("error");}
     finally{setRunning(false);}
@@ -269,6 +271,13 @@ export default function GameShell(){
   async function unlock(idToUnlock:string,evidence?:string){
     if(achievements.includes(idToUnlock))return;
     try{await api("/api/students/me/achievements",{method:"POST",body:JSON.stringify({achievement_id:idToUnlock,evidence})});setAchievements(prev=>prev.includes(idToUnlock)?prev:[...prev,idToUnlock]);}catch{}
+  }
+  /** Client-side grade so the student gets instant, specific feedback.
+   *  The server re-checks independently; both must agree before XP is granted. */
+  function localGrade(missionId:string,sim:any){
+    const grader=codeChecks[missionId];
+    if(!grader)return sim.check||{pass:false,msg:"Objective not verified yet."};
+    return grader({output:sim.output||[],answers:sim.answers||{},vars:sim.vars||{}});
   }
   function continueAfterWin(){
     setCompleteModal(null);setSelectedMission(null);setView("missions");
@@ -282,10 +291,10 @@ export default function GameShell(){
 
   if(cinematic)return <main className="cine-screen" onClick={()=>{setCinematic(false);setView("dashboard");}}>
     <div className="cine-orbit" aria-hidden="true"/><div className="cine-text">
-      <motion.div initial={{opacity:0,y:12}} animate={{opacity:cinematicLine>=1?1:0,y:cinematicLine>=1?0:12}}>SYSTEM BREACH DETECTED.</motion.div>
-      <motion.div initial={{opacity:0,y:12}} animate={{opacity:cinematicLine>=2?1:0,y:cinematicLine>=2?0:12}}>NULL IS INSIDE THE CORE.</motion.div>
-      <motion.div className="cine-glitch" initial={{opacity:0}} animate={{opacity:cinematicLine>=3?1:0}}>YOU WERE NOT SUPPOSED TO BE HERE.</motion.div>
-      <motion.div className="cine-good" initial={{opacity:0,scale:.8}} animate={{opacity:cinematicLine>=4?1:0,scale:cinematicLine>=4?1:.8}}>GOOD.</motion.div>
+      <motion.div initial={{opacity:0,y:12}} animate={{opacity:cinematicLine>=1?1:0,y:cinematicLine>=1?0:12}}>ORBIT-9 DID NOT SURVIVE THE NIGHT.</motion.div>
+      <motion.div initial={{opacity:0,y:12}} animate={{opacity:cinematicLine>=2?1:0,y:cinematicLine>=2?0:12}}>SOMETHING WIPED THE SHOWCASE PROGRAM.</motion.div>
+      <motion.div className="cine-glitch" initial={{opacity:0}} animate={{opacity:cinematicLine>=3?1:0}}>DEMO DAY STARTS IN A FEW HOURS.</motion.div>
+      <motion.div className="cine-good" initial={{opacity:0,scale:.8}} animate={{opacity:cinematicLine>=4?1:0,scale:cinematicLine>=4?1:.8}}>SO WE TYPE IT BACK.</motion.div>
     </div><button className="cine-skip" onClick={e=>{e.stopPropagation();setCinematic(false);setView("dashboard");}}>SKIP INTRO <ArrowRight size={14}/></button>
   </main>;
 
@@ -295,7 +304,7 @@ export default function GameShell(){
       <motion.section className="hero-copy" initial={{opacity:0,x:-16}} animate={{opacity:1,x:0}} transition={{duration:.6}}>
         <div className="eyebrow">CODEBITE CAMP · CLASSIFIED ACCESS</div>
         <h1>ENTER THE <span>SYSTEM.</span></h1>
-        <p>You don’t learn to code. You learn to control the system. NULL is rewriting the rules — and BYTE needs a Codebreaker.</p>
+        <p>The night before demo day, CodeBite Camp’s showcase program was wiped. ORBIT-9 boots with one blinking prompt. Every line of Python you type brings a piece of it back. Real code, real output, no experience needed.</p>
         <div className="hero-actions"><Button onClick={()=>document.getElementById("student-id")?.focus()}><Zap size={15}/> START YOUR MISSION</Button><span className="eyebrow">08 PROTOCOLS · 01 THREAT</span></div>
         {backendOffline&&<div className="backend-note"><ShieldAlert size={16}/> API offline — start the FastAPI service on port 8001, then reload.</div>}
       </motion.section>
@@ -309,7 +318,7 @@ export default function GameShell(){
         <div className="secure-pill"><LockKeyhole size={12}/> NO PUBLIC REGISTRATION · ACCESS CONTROLLED</div>
       </motion.form>
     </div>
-    <div className="login-footer"><span className="live-dot"/> NULL PROTOCOL STATUS: ACTIVE <span>·</span> VER 3.0 <span>·</span> DESIGNED FOR CODEBITE CAMP</div>
+    <div className="login-footer"><span className="live-dot"/> ORBIT-9 STATUS: RECOVERING <span>·</span> VER 3.0 <span>·</span> DESIGNED FOR CODEBITE CAMP</div>
   </main>;
 
   return <div className="shell">
@@ -326,7 +335,7 @@ export default function GameShell(){
     </header>
     {eggOpen&&<div className="terminal-egg" role="dialog" aria-modal="true" aria-label="Hidden system console" onClick={()=>setEggOpen(false)}>
       <div className="terminal-egg-card" onClick={event=>event.stopPropagation()}>
-        <header><span>CB://NULL-PROTOCOL · ROOT CONSOLE</span><button aria-label="Close console" onClick={()=>setEggOpen(false)}><X size={15}/></button></header>
+        <header><span>CB://ORBIT-9 · ROOT CONSOLE</span><button aria-label="Close console" onClick={()=>setEggOpen(false)}><X size={15}/></button></header>
         <div>{"> trace route null"}</div>
         <div>{"> node 08 :: SIGNAL FOUND"}</div>
         <div>{"> anomaly signature: human curiosity"}</div>
@@ -339,7 +348,7 @@ export default function GameShell(){
       <aside className={`sidebar ${mobileMenu?"sidebar-open":""}`} aria-label="Main navigation">
         <div className="nav-label">PROTOCOLS</div>
         {navForUser.map(item=><button key={item.id} className={`nav-item ${view===item.id?"active":""}`} onClick={()=>go(item.id)}><item.icon size={17}/><span>{item.label}</span></button>)}
-        <div className="side-bottom"><button className="nav-item" onClick={logout}><LogOut size={16}/><span>DISCONNECT</span></button><div className="side-system"><span className="live-dot"/> SYSTEM {status.live?"ONLINE":"PAUSED"}</div><div className="side-version">CODEBREAKERS · NULL PROTOCOL<br/>VERSION 3.0 · CODEBITE CAMP</div></div>
+        <div className="side-bottom"><button className="nav-item" onClick={logout}><LogOut size={16}/><span>DISCONNECT</span></button><div className="side-system"><span className="live-dot"/> SYSTEM {status.live?"ONLINE":"PAUSED"}</div><div className="side-version">CODEBREAKERS · ORBIT-9<br/>VERSION 3.1 · CODEBITE CAMP</div></div>
       </aside>
       {mobileMenu&&<button aria-label="Close menu overlay" className="mobile-scrim" onClick={()=>setMobileMenu(false)}/>}
       <main className="content">
@@ -368,7 +377,7 @@ export default function GameShell(){
 }
 
 function Brand({compact=false,onClick}:{compact?:boolean;onClick?:()=>void}){
-  return <button className={`brand ${compact?"brand-compact":""}`} onClick={onClick} aria-label="Codebreakers command center"><span className="brand-mark">C</span><span><span className="brand-title">CODEBREAKERS</span><span className="brand-sub">NULL PROTOCOL</span></span></button>;
+  return <button className={`brand ${compact?"brand-compact":""}`} onClick={onClick} aria-label="Codebreakers command center"><span className="brand-mark">C</span><span><span className="brand-title">CODEBREAKERS</span><span className="brand-sub">ORBIT-9</span></span></button>;
 }
 
 function Dashboard({user,rank,xpProgress,missions,completed,nextMission,onContinue,onGo,status,progress,announcements}:{user:User;rank:string;xpProgress:{percent:number;next:string;left:number};missions:Mission[];completed:number;nextMission?:Mission;onContinue:()=>void;onGo:(v:string)=>void;status:GameStatus;progress:Record<string,any>;announcements:any[]}){
@@ -376,7 +385,7 @@ function Dashboard({user,rank,xpProgress,missions,completed,nextMission,onContin
   const failed=Object.values(progress).reduce((n:number,p:any)=>n+(p.failed_runs||0),0);
   const success=totalAttempts?Math.round((totalAttempts-failed)/totalAttempts*100):100;
   return <div className="dashboard-view">
-    {status.chaos&&<div className="chaos-strip"><WandSparkles size={17}/> ANOMALY DETECTED · NULL IS ALTERING THE SYSTEM <span>CHAOS MODE ACTIVE</span></div>}
+    {status.chaos&&<div className="chaos-strip"><WandSparkles size={17}/> ANOMALY DETECTED · THE TERMINAL IS GLITCHING <span>CHAOS MODE ACTIVE</span></div>}
     <div className="dash-grid">
       <section className="glass surface corner player-card">
         <div className="dash-profile"><div className="profile-photo avatar-glyph" aria-label={`Codebreaker ${user.id} avatar`}>{initials(user.name)}</div><div><div className="eyebrow">CODEBREAKER ID · {user.id}</div><h2>{user.name}</h2><span className="rank-badge"><ShieldCheck size={14}/>{rank}</span></div></div>
@@ -384,54 +393,47 @@ function Dashboard({user,rank,xpProgress,missions,completed,nextMission,onContin
         <div className="rank-progress"><div><span>RANK PROGRESS</span><span>{xpProgress.left} XP TO {xpProgress.next}</span></div><div className="bar"><i style={{width:`${xpProgress.percent}%`}}/></div></div>
       </section>
       <section className="glass surface corner threat-card">
-        <div className="threat-copy"><div className="section-title"><ShieldAlert size={17}/> NULL PROTOCOL</div><div className="threat-label">SYSTEM STATUS</div><div className="status-meter"><i style={{width:`${Math.max(12,100-completed*8)}%`}}/></div><div className="status-value">{status.live?"HIGH":"PAUSED"}</div><div className="status-sub">THREAT LEVEL · {completed===8?"CONTAINED":"UNSTABLE"}</div></div>
+        <div className="threat-copy"><div className="section-title"><ShieldAlert size={17}/> RECOVERY STATUS</div><div className="threat-label">SYSTEM STATUS</div><div className="status-meter"><i style={{width:`${Math.max(12,100-completed*8)}%`}}/></div><div className="status-value">{status.live?"HIGH":"PAUSED"}</div><div className="status-sub">THREAT LEVEL · {completed===8?"CONTAINED":"UNSTABLE"}</div></div>
         <HoloGlobe/>
       </section>
     </div>
     <div className="dash-lower">
       <section className="glass surface corner next-mission-panel">
         <div className="section-head"><div><div className="eyebrow">YOUR NEXT MISSION</div><div className="next-line"/></div><span className="tag-cyan">{nextMission?`MISSION ${nextMission.num}`:"ALL PROTOCOLS CLEARED"}</span></div>
-        {nextMission?<div className="mission-next"><div><div className="eyebrow">{nextMission.concept}</div><h3>{nextMission.title}</h3><p>{missionBrief[nextMission.id]?.desc}</p><span className="reward"><Zap size={12}/>{nextMission.xp} XP REWARD</span></div><Button onClick={onContinue}>START MISSION <ChevronRight size={15}/></Button></div>:<div className="mission-next"><div><h3>NULL IS CONTAINED.</h3><p>Every protocol has been restored. Review your standing in the Hall of Codebreakers.</p></div><Button onClick={()=>onGo("leaderboard")}>VIEW HALL <Trophy size={15}/></Button></div>}
+        {nextMission?<div className="mission-next"><div><div className="eyebrow">{nextMission.concept}</div><h3>{nextMission.title}</h3><p>{missionBrief[nextMission.id]?.desc}</p><span className="reward"><Zap size={12}/>{nextMission.xp} XP REWARD</span></div><Button onClick={onContinue}>START MISSION <ChevronRight size={15}/></Button></div>:<div className="mission-next"><div><h3>ORBIT-9 IS BACK.</h3><p>Every program has been restored. Review your standing in the Hall of Codebreakers.</p></div><Button onClick={()=>onGo("leaderboard")}>VIEW HALL <Trophy size={15}/></Button></div>}
         <div className="protocol-strip">{missions.map(m=><span key={m.id} className={`protocol-dot ${progress[m.id]?.completed?"complete":""}`} title={`${m.num} ${m.title}`}><Check size={10}/></span>)}</div>
       </section>
       <section className="glass surface corner broadcast-panel"><div className="section-head"><h2 className="section-title"><Bell size={15}/> CAMP BROADCAST</h2><span className="eyebrow">LIVE</span></div>{announcements.length?announcements.slice(0,3).map((a:any)=><div key={a.id} className="broadcast-item"><span className="live-dot"/><div><strong>{a.text}</strong><small>{new Date(a.created_at*1000).toLocaleString()}</small></div></div>):<div className="empty-small">No new broadcasts. Stay sharp, Codebreaker.</div>}<button className="text-link" onClick={()=>onGo("missions")}>OPEN MISSION BOARD <ArrowRight size={13}/></button></section>
     </div>
-    <div className="health-grid"><Metric icon={<Activity/>} label="SYSTEM INTEGRITY" value={`${Math.max(18,100-completed*8)}%`} percent={Math.max(18,100-completed*8)} tone={completed===8?"ok":"warn"}/><Metric icon={<Database/>} label="PROTOCOLS RESTORED" value={`${completed}/8`} percent={completed*12.5}/><Metric icon={<Shield/>} label="ACTIVE THREAT" value={completed===8?"CONTAINED":"HIGH"} percent={completed===8?100:27} tone={completed===8?"ok":"danger"}/><Metric icon={<Clock3/>} label="NEXT SECTOR" value={nextMission?`M${nextMission.num}`:"HALL"} percent={Math.max(12,completed*12.5)}/></div>
+    <div className="health-grid"><Metric icon={<Activity/>} label="SYSTEM INTEGRITY" value={`${Math.max(18,100-completed*8)}%`} percent={Math.max(18,100-completed*8)} tone={completed===8?"ok":"warn"}/><Metric icon={<Database/>} label="PROTOCOLS RESTORED" value={`${completed}/8`} percent={completed*12.5}/><Metric icon={<Shield/>} label="SYSTEM STATUS" value={completed===8?"CONTAINED":"HIGH"} percent={completed===8?100:27} tone={completed===8?"ok":"danger"}/><Metric icon={<Clock3/>} label="NEXT SECTOR" value={nextMission?`M${nextMission.num}`:"HALL"} percent={Math.max(12,completed*12.5)}/></div>
   </div>;
 }
 function Metric({icon,label,value,percent,tone}:{icon:React.ReactNode;label:string;value:string;percent:number;tone?:"ok"|"warn"|"danger"}){return <div className="glass health-card"><div className="metric-label">{icon}{label}</div><div className={`metric ${tone?`metric-${tone}`:""}`}>{value}</div><div className="bar"><i style={{width:`${percent}%`}}/></div></div>}
 function MissionList({missions,progress,user,onSelect}:{missions:Mission[];progress:Record<string,any>;user:User;onSelect:(m:Mission)=>void}){
-  return <div className="mission-list-wrap"><div className="mission-intro glass surface"><div className="mission-intro-icon"><Terminal size={22}/></div><div><strong>THE PROTOCOLS</strong><p>Each sector teaches a real programming concept. Your code controls BYTE — every command has a consequence.</p></div><div className="mission-count"><b>{Object.values(progress).filter((p:any)=>p.completed).length}</b><span>RESTORED</span></div></div><div className="mission-list">{missions.map((m,index)=>{
+  return <div className="mission-list-wrap"><div className="mission-intro glass surface"><div className="mission-intro-icon"><Terminal size={22}/></div><div><strong>THE PROTOCOLS</strong><p>Each mission teaches one piece of beginner Python — print, variables, maths, loops, functions, text, if/else and lists. You write the code, the terminal runs it, and you see the output.</p></div><div className="mission-count"><b>{Object.values(progress).filter((p:any)=>p.completed).length}</b><span>RESTORED</span></div></div><div className="mission-list">{missions.map((m,index)=>{
     const done=!!progress[m.id]?.completed;const locked=user.role!=="admin"&&!done&&missions.slice(0,index).some(prev=>prev.enabled&&!progress[prev.id]?.completed);const disabled=!m.enabled;
     return <button key={m.id} onClick={()=>onSelect(m)} disabled={locked||disabled} className={`glass mission-card corner ${locked||disabled?"locked":""}`}><div className="mission-card-top"><span className="mission-number">{m.num}</span><span className={`mission-status ${done?"done":disabled?"offline":locked?"locked":"ready"}`}>{done?<><CheckCircle2 size={13}/> RESTORED</>:disabled?"OFFLINE":locked?<><LockKeyhole size={12}/> LOCKED</>:"READY"}</span></div><h3>{m.title}</h3><p>{missionBrief[m.id]?.desc ?? "New protocol detected."}</p><div className="mission-meta"><span className="badge">{m.concept}</span><span><Zap size={12}/>{m.xp} XP</span></div></button>;
   })}</div><p className="small-note mission-footnote"><ShieldCheck size={13}/> Submitted code is parsed and checked against a strict allowlist. It is never executed on the server.</p></div>;
 }
 function MissionPlay({mission,code,setCode,output,running,world,showHint,setShowHint,hintStep,setHintStep,showCommands,setShowCommands,onRun,onReset,onBack}:{mission:Mission;code:string;setCode:(v:string)=>void;output:string[];running:boolean;world:any;showHint:boolean;setShowHint:(v:boolean)=>void;hintStep:number;setHintStep:(v:number)=>void;showCommands:boolean;setShowCommands:(v:boolean)=>void;onRun:()=>void;onReset:()=>void;onBack:()=>void}){
   const brief=missionBrief[mission.id];
-  const grid:any=world||{w:7,h:5,robot:{x:0,y:2,dir:0},walls:[],enemies:[],items:[],door:null,pylons:[],goal:{x:6,y:2}};
-  const directionGlyph=["→","↓","←","↑"][grid.robot?.dir??0];
-  const cells=Array.from({length:grid.h*grid.w},(_,i)=>{
-    const x=i%grid.w,y=Math.floor(i/grid.w);
-    const hasRobot=grid.robot?.x===x&&grid.robot?.y===y;
-    const isWall=(grid.walls||[]).some((w:any)=>w.x===x&&w.y===y);
-    const isGoal=grid.goal?.x===x&&grid.goal?.y===y;
-    const item=(grid.items||[]).find((it:any)=>it.x===x&&it.y===y);
-    const enemy=(grid.enemies||[]).find((e:any)=>e.x===x&&e.y===y);
-    const pylon=(grid.pylons||[]).find((p:any)=>p.x===x&&p.y===y);
-    const isDoor=grid.door&&grid.door.x===x&&grid.door.y===y;
-    return <div key={i} className={`tile ${isWall?"wall":"path"} ${isGoal?"goal":""} ${isDoor&&grid.door.open?"door-open":""}`} style={{gridColumn:x+1,gridRow:y+1}} aria-label={hasRobot?"BYTE robot":isGoal?"Exit tile":undefined}>
-      {hasRobot?<div className={`byte-avatar dir-${grid.robot.dir??0}`} title="BYTE"><Image src="/assets/byte.png" alt="BYTE" width={64} height={64}/></div>:isGoal?<DoorOpen size={17}/>:item?<Zap size={15} className="amber"/>:enemy?<ShieldAlert size={15} className="red"/>:pylon?<Cpu size={15} className={pylon.powered?"cyan":"dim"}/>:isDoor?<LockKeyhole size={14}/>:null}
-    </div>;
-  });
+  const rows=world?.output||[];
+  const lastLine=rows.length?rows[rows.length-1]:null;
   const logs=output.filter(line=>!/MISSION COMPLETE|BLOCKED|CONNECTION|^SYSTEM READY|^CODE PARSED|^CONNECTING/.test(line));
   const lastLog=logs.length?logs[logs.length-1]:brief.briefing;
   return <div className="mission-view">
     <div className="mission-topbar"><button className="back-button" onClick={onBack}><ArrowLeft size={15}/> MISSION BOARD</button><div className="mission-heading"><div className="eyebrow">MISSION {mission.num} · {mission.concept}</div><h1>{mission.title}</h1></div><div className="mission-run-chip"><span className="live-dot"/> TRAINING INSTANCE</div></div>
     <div className="mission-play">
-      <section className="glass world-panel corner"><div className="world-header"><div><span className="eyebrow">FIELD SIMULATION · SECTOR {mission.num}</span><h2>CODE → ACTION → CONSEQUENCE</h2></div><span className="world-heat"><span className="live-dot"/> LIVE</span></div>
-        <div className="tile-world" role="img" aria-label={`Field simulation, BYTE facing ${directionGlyph} at column ${(grid.robot?.x??0)+1} of ${grid.w}`} style={{gridTemplateColumns:`repeat(${grid.w},1fr)`,gridTemplateRows:`repeat(${grid.h},1fr)`}}>{cells}</div>
-        <div className="world-bottom"><span><span className="legend-cyan"/> BYTE {directionGlyph}</span><span><span className="legend-gold"/> OBJECTIVE</span><span>GRID {String(grid.w).padStart(2,"0")} × {String(grid.h).padStart(2,"0")}</span><span>ENERGY {grid.energy??0}</span></div>
-        <div className="chat-line"><span className="bot"><Image src="/assets/byte.png" alt="BYTE robot" width={34} height={34} className="bot-img"/></span><span><b>BYTE:</b> {lastLog}</span></div>
+      <section className="glass world-panel corner">
+        <div className="world-header"><div><span className="eyebrow">ORBIT-9 TERMINAL · NODE {mission.num}</span><h2>PROGRAM → OUTPUT → RESULT</h2></div><span className="world-heat"><span className="live-dot"/> {rows.length?`${rows.length} LINE${rows.length===1?"":"S"}`:"IDLE"}</span></div>
+        <div className="console-screen" role="log" aria-label="Program output">
+          {rows.length===0
+            ? <div className="console-empty">ORBIT-9 is waiting. Run your program and its output appears here, one line at a time.</div>
+            : rows.map((line:string,i:number)=><div key={`${i}-${line}`} className="console-line"><span className="console-prompt">›</span>{line}</div>)}
+          <div className="console-cursor" aria-hidden="true"/>
+        </div>
+        <div className="world-bottom"><span><span className="legend-cyan"/> {mission.concept}</span><span><span className="legend-gold"/> OBJECTIVE</span><span>MISSION {mission.num}</span><span>{mission.xp} XP</span></div>
+        <div className="chat-line"><span className="bot"><Image src="/assets/byte.png" alt="BYTE robot" width={34} height={34} className="bot-img"/></span><span><b>BYTE:</b> {lastLine?`I can see "${lastLine}" on the screen now.`:(logs.length?logs[logs.length-1]:brief.briefing)}</span></div>
         <details className="byte-briefing">
           <summary><MessageSquare size={13}/> BYTE'S BRIEFING</summary>
           <p>{brief.briefing}</p>
@@ -480,7 +482,7 @@ function MissionPlay({mission,code,setCode,output,running,world,showHint,setShow
   </div>;
 }
 function SystemMap({missions,progress,onSelect}:{missions:Mission[];progress:Record<string,any>;onSelect:(m:Mission)=>void}){
-  return <div className="map-page"><div className="map-banner glass surface"><Globe2 size={23}/><div><b>NULL NETWORK MAP</b><p>Eight sectors connected through a compromised system. Restore each protocol in sequence.</p></div><span className="tag-cyan">{Object.values(progress).filter((p:any)=>p.completed).length} / 8 RESTORED</span></div><div className="map-track">{missions.map((m,i)=>{const done=!!progress[m.id]?.completed;const locked=i>0&&missions.slice(0,i).some(prev=>!progress[prev.id]?.completed);return <div className={`map-node-row ${i%2?"right":""}`} key={m.id}><button className={`map-node ${done?"done":""} ${locked?"locked":""}`} onClick={()=>!locked&&onSelect(m)} disabled={locked}><span className="map-node-num">{m.num}</span><span className="map-node-title">{m.title}</span><small>{done?"PROTOCOL RESTORED":locked?"SIGNAL BLOCKED":m.concept}</small><span className="map-node-icon">{done?<CheckCircle2 size={16}/>:locked?<LockKeyhole size={16}/>:<Cpu size={17}/>}</span></button><div className="map-connector"/></div>})}</div></div>;
+  return <div className="map-page"><div className="map-banner glass surface"><Globe2 size={23}/><div><b>RECOVERY MAP</b><p>Eight programs, one terminal. Restore them in order and ORBIT-9 is back before demo day.</p></div><span className="tag-cyan">{Object.values(progress).filter((p:any)=>p.completed).length} / 8 RESTORED</span></div><div className="map-track">{missions.map((m,i)=>{const done=!!progress[m.id]?.completed;const locked=i>0&&missions.slice(0,i).some(prev=>!progress[prev.id]?.completed);return <div className={`map-node-row ${i%2?"right":""}`} key={m.id}><button className={`map-node ${done?"done":""} ${locked?"locked":""}`} onClick={()=>!locked&&onSelect(m)} disabled={locked}><span className="map-node-num">{m.num}</span><span className="map-node-title">{m.title}</span><small>{done?"PROTOCOL RESTORED":locked?"SIGNAL BLOCKED":m.concept}</small><span className="map-node-icon">{done?<CheckCircle2 size={16}/>:locked?<LockKeyhole size={16}/>:<Cpu size={17}/>}</span></button><div className="map-connector"/></div>})}</div></div>;
 }
 function Profile({user,rank,progress,missions,xpProgress,achievements}:{user:User;rank:string;progress:Record<string,any>;missions:Mission[];xpProgress:{percent:number;next:string;left:number};achievements:string[]}){
   const attempts=Object.values(progress).reduce((n:number,p:any)=>n+(p.attempts||0),0),fails=Object.values(progress).reduce((n:number,p:any)=>n+(p.failed_runs||0),0);
@@ -525,4 +527,4 @@ function AdminPanel(props:{tab:string;setTab:(v:string)=>void;stats:any;students
 function PerformanceChart({data}:{data:Analytics[]}){const max=Math.max(1,...data.map(x=>x.completion_rate));return <div className="chart" aria-label="Mission completion rates chart">{data.map(item=><div className="chart-column" key={item.id}><b>{item.completion_rate}%</b><i style={{height:`${Math.max(3,item.completion_rate/max*100)}%`}}/><span>M{item.num}</span></div>)}</div>}
 function AuditList({rows}:{rows:Audit[]}){return <div className="audit-list">{rows.length?rows.map(r=><div className="audit-row" key={r.id}><span>{prettyTime(r.created_at)}</span><span className="audit-actor">{r.actor_id}</span><span className="audit-action">{r.action}</span><span className="audit-detail">{r.entity} · {JSON.stringify(r.details).slice(0,105)}</span></div>):<div className="empty-small">No activity has been recorded yet.</div>}</div>}
 function Toggle({label,detail,value,onChange,compact=false}:{label:string;detail?:string;value:boolean;onChange:(v:boolean)=>void;compact?:boolean}){return <div className={`toggle-row ${compact?"compact":""}`}><div><b>{label}</b>{detail&&<small>{detail}</small>}</div><button className={`switch ${value?"on":""}`} role="switch" aria-checked={value} aria-label={label} onClick={()=>onChange(!value)}><i/></button></div>}
-function FinalScreen({user,completed,onGo}:{user:User;completed:number;onGo:(v:string)=>void}){return <div className="final-screen"><div className="final-copy"><div className="eyebrow"><CheckCircle2 size={16}/> SYSTEM RESTORED</div><h1>NULL: DEFEATED</h1><h2>PROTOCOLS RECOVERED: {String(completed).padStart(2,"0")} / 08</h2><p>The code was yours. The system is yours. Welcome to the Hall of Codebreakers.</p><div className="final-stats"><div><span className="rank-badge"><Trophy size={17}/>{rankFor(user.xp||0)}</span><small>RANK</small></div><div><b>{(user.xp||0).toLocaleString()}</b><small>EXPERIENCE</small></div><div><b>{completed}/8</b><small>MISSIONS</small></div></div><Button onClick={()=>onGo("leaderboard")}>ENTER THE HALL <ArrowRight size={15}/></Button></div></div>}
+function FinalScreen({user,completed,onGo}:{user:User;completed:number;onGo:(v:string)=>void}){return <div className="final-screen"><div className="final-copy"><div className="eyebrow"><CheckCircle2 size={16}/> SYSTEM RESTORED</div><h1>ORBIT-9: ONLINE</h1><h2>PROTOCOLS RECOVERED: {String(completed).padStart(2,"0")} / 08</h2><p>The code was yours. The system is yours. Welcome to the Hall of Codebreakers.</p><div className="final-stats"><div><span className="rank-badge"><Trophy size={17}/>{rankFor(user.xp||0)}</span><small>RANK</small></div><div><b>{(user.xp||0).toLocaleString()}</b><small>EXPERIENCE</small></div><div><b>{completed}/8</b><small>MISSIONS</small></div></div><Button onClick={()=>onGo("leaderboard")}>ENTER THE HALL <ArrowRight size={15}/></Button></div></div>}

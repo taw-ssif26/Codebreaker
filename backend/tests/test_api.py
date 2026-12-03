@@ -36,7 +36,7 @@ def test_health_and_eight_missions():
     assert client.get("/health").json()["status"] == "SYSTEM READY"
     data = client.get("/api/missions").json()
     assert len(data) == 8
-    assert data[0]["id"] == "m1" and data[-1]["id"] == "m8"
+    assert data[0]["id"] == "p1" and data[-1]["id"] == "p8"
 
 
 def test_admin_provisioned_login_and_no_public_registration():
@@ -50,24 +50,24 @@ def test_admin_provisioned_login_and_no_public_registration():
 
 def test_ast_validator_never_accepts_imports_or_arbitrary_calls():
     token = token_for()
-    safe = client.post("/api/code/run", headers=auth(token), json={"mission_id":"m1","code":"for i in range(3):\n    forward()\n"})
+    safe = client.post("/api/code/run", headers=auth(token), json={"mission_id":"p4","code":"for i in range(1, 9):\n    print(i)\n"})
     assert safe.status_code == 200 and safe.json()["accepted"] is True
-    unsafe = client.post("/api/code/run", headers=auth(token), json={"mission_id":"m1","code":"import os\nos.system('echo bad')"})
+    unsafe = client.post("/api/code/run", headers=auth(token), json={"mission_id":"p1","code":"import os\nos.system('echo bad')"})
     assert unsafe.status_code == 200 and unsafe.json()["accepted"] is False
     assert unsafe.json()["errors"]
-    assert client.post("/api/code/run", headers=auth(token), json={"mission_id":"m1","code":"while True:\n    forward()"}).json()["accepted"] is True
+    assert client.post("/api/code/run", headers=auth(token), json={"mission_id":"p1","code":"while True:\n    print(1)"}).json()["accepted"] is True
     # It is only parsed and statically checked; runtime loops are never entered.
 
 
 def test_completion_requires_server_verified_objective_and_awards_xp_once():
     token=token_for(); headers=auth(token)
-    denied=client.post("/api/missions/m1/complete",headers=headers,json={"elapsed_seconds":20})
+    denied=client.post("/api/missions/p1/complete",headers=headers,json={"elapsed_seconds":20})
     assert denied.status_code == 409
-    code="forward()\nforward()\nforward()\nforward()\nforward()\n"
-    result=client.post("/api/missions/m1/submit",headers=headers,json={"mission_id":"m1","code":code})
+    code='print("Hello, Codebreakers!")\n'
+    result=client.post("/api/missions/p1/submit",headers=headers,json={"mission_id":"p1","code":code})
     assert result.status_code == 200 and result.json()["objective_pass"] is True
-    first=client.post("/api/missions/m1/complete",headers=headers,json={"elapsed_seconds":20})
-    second=client.post("/api/missions/m1/complete",headers=headers,json={"elapsed_seconds":15})
+    first=client.post("/api/missions/p1/complete",headers=headers,json={"elapsed_seconds":20})
+    second=client.post("/api/missions/p1/complete",headers=headers,json={"elapsed_seconds":15})
     assert first.json()["xp_gained"] == 300 and first.json()["first_completion"] is True
     assert second.json()["xp_gained"] == 0 and second.json()["first_completion"] is False
     assert client.get("/api/auth/me",headers=headers).json()["xp"] == 300
@@ -80,7 +80,7 @@ def test_student_is_forbidden_from_admin_routes():
 
 def test_admin_reorder_analytics_and_audit_log():
     headers=auth(token_for("ADMIN","1337"))
-    order=["m8","m1","m2","m3","m4","m5","m6","m7"]
+    order=["p8","p1","p2","p3","p4","p5","p6","p7"]
     res=client.patch("/api/admin/mission-order",headers=headers,json={"ordered_ids":order})
     assert res.status_code == 200
     assert [m["id"] for m in client.get("/api/missions").json()] == order
@@ -103,15 +103,19 @@ def test_student_import_announcement_and_management_are_audited():
     assert "students.imported" in actions and "announcement.created" in actions
 
 
-def test_mission_objective_static_checks_cover_loop_and_lists():
-    token=token_for(); headers=auth(token)
-    loop=client.post("/api/missions/m4/submit",headers=headers,json={"mission_id":"m4","code":"for i in range(3):\n    attack()\n    forward()\nforward()\nforward()\n"})
+def test_grading_reads_interpreter_results_not_source_text():
+    headers=auth(token_for())
+    loop_code = "total = 0\nfor rung in range(1, 9):\n    print(rung)\n    total = total + rung\nprint(total)\n"
+    loop=client.post("/api/missions/p4/submit",headers=headers,json={"mission_id":"p4","code":loop_code})
     assert loop.json()["objective_pass"] is True
-    list_code="weapons = []\ncollect()\nforward()\ncollect()\nforward()\ncollect()\nforward()\nforward()\nopen_door()\nforward()\nforward()\n"
-    lists=client.post("/api/missions/m5/submit",headers=headers,json={"mission_id":"m5","code":list_code})
+    list_code = "tools = []\ntools.append('wrench')\ntools.append('lamp')\ntools.append('cable')\nprint(len(tools))\n"
+    lists=client.post("/api/missions/p8/submit",headers=headers,json={"mission_id":"p8","code":list_code})
     assert lists.json()["objective_pass"] is True
-    cheat=client.post("/api/missions/m5/submit",headers=headers,json={"mission_id":"m5","code":"weapons = []\nweapons.append('a')\nweapons.append('b')\nweapons.append('c')\nopen_door()\n"})
+    # A comment that describes the answer must never pass: nothing is executed.
+    cheat=client.post("/api/missions/p8/submit",headers=headers,json={"mission_id":"p8","code":"# print(len(tools))\n"})
     assert cheat.json()["objective_pass"] is False
+    loop_only=client.post("/api/missions/p4/submit",headers=headers,json={"mission_id":"p4","code":"print(0)\n"})
+    assert loop_only.json()["objective_pass"] is False
 
 def test_unknown_achievement_rejected():
     headers=auth(token_for())

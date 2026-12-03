@@ -22,24 +22,13 @@ class _Return(Exception):
 
 
 def _world(mission_id:str)->dict[str,Any]:
-    def blank(w=7,h=5):
-        return {"w":w,"h":h,"robot":{"x":0,"y":2,"dir":0},"walls":[],"enemies":[],"items":[],"door":None,"pylons":[],"goal":{"x":w-1,"y":2},"energy":0,"inventory":[]}
-    if mission_id=="m1":
-        w=blank(6,5); w["walls"]=[{"x":3,"y":0},{"x":3,"y":1},{"x":3,"y":3},{"x":3,"y":4}]; return w
-    if mission_id=="m2":
-        w=blank(6,5); w["door"]={"x":4,"y":2,"open":False,"reqEnergy":10}; w["goal"]={"x":5,"y":2}; return w
-    if mission_id=="m3":
-        w=blank(7,5); w["items"]=[{"x":2,"y":2,"name":"energy cell","energy":3},{"x":3,"y":2,"name":"energy cell","energy":3}]; w["door"]={"x":5,"y":2,"open":False,"reqEnergy":5}; w["goal"]={"x":6,"y":2}; return w
-    if mission_id=="m4":
-        w=blank(7,3); w["robot"]={"x":1,"y":1,"dir":0}; w["goal"]={"x":6,"y":1}; w["enemies"]=[{"x":2,"y":1},{"x":3,"y":1},{"x":4,"y":1}]; return w
-    if mission_id=="m5":
-        w=blank(7,5); w["items"]=[{"x":1,"y":2,"name":"laser"},{"x":2,"y":2,"name":"ice"},{"x":3,"y":2,"name":"fire"}]; w["door"]={"x":5,"y":2,"open":False,"reqItems":["laser","ice","fire"]}; w["goal"]={"x":6,"y":2}; return w
-    if mission_id=="m6":
-        w=blank(7,5); w["pylons"]=[{"x":1,"y":2,"powered":False},{"x":2,"y":2,"powered":False},{"x":3,"y":2,"powered":False}]; w["door"]={"x":5,"y":2,"open":False,"reqPowered":True}; w["goal"]={"x":6,"y":2}; return w
-    if mission_id=="m7":
-        w=blank(5,3); w["robot"]={"x":0,"y":1,"dir":0}; w["door"]={"x":3,"y":1,"open":False,"reqEnergy":10}; w["goal"]={"x":4,"y":1}; return w
-    if mission_id=="m8":
-        w=blank(7,5); w["enemies"]=[{"x":2,"y":2},{"x":3,"y":2}]; w["items"]=[{"x":2,"y":2,"name":"energy cell","energy":3},{"x":3,"y":2,"name":"energy cell","energy":3}]; w["door"]={"x":5,"y":2,"open":False,"reqEnergy":6}; w["goal"]={"x":6,"y":2}; return w
+    """Every mission runs in a plain console world: print output + captured values."""
+    def console():
+        return {"w":0,"h":0,"robot":{"x":0,"y":0,"dir":0},"walls":[],"enemies":[],"items":[],
+                "door":None,"pylons":[],"goal":{"x":0,"y":0},"energy":0,"inventory":[],
+                "output":[],"answers":{}}
+    if mission_id in {"p1","p2","p3","p4","p5","p6","p7","p8"}:
+        return console()
     raise GameCodeError(1,"Unknown mission.")
 
 class _Runtime:
@@ -51,6 +40,7 @@ class _Runtime:
             "attack":self.attack,"defend":self.defend,"collect":self.collect,
             "open_door":self.open_door,"open_gate":self.open_door,"charge":self.charge,
             "scan":self.scan,"wait":self.wait,"say":self.say,"use":self.use,"print":self.print,
+            "capture":self.capture,"remember":self.capture,
         }
     def fail(self,node:ast.AST|None,message:str): raise GameCodeError(getattr(node,"lineno",None),message)
     def get(self,name:str,node:ast.AST):
@@ -293,39 +283,47 @@ class _Runtime:
     def wait(self):self.logs.append("BYTE waits. The system holds its breath.")
     def say(self,*args):self.logs.append("BYTE: "+(" ".join(map(str,args)) if args else "..."))
     def use(self,item):self.logs.append("Used: "+str(item) if item in self.world["inventory"] else "You don't have that item.")
-    def print(self,*args):self.logs.append(" ".join("None" if v is None else str(v) for v in args))
+    def print(self,*args):
+        text=" ".join("None" if v is None else str(v) for v in args)
+        self.logs.append(text); self.world["output"].append(text)
+    def capture(self,name,value=None):
+        self.world["answers"][str(name)]=value; return value
 
 
 def _goal(mission_id:str,w:dict[str,Any])->tuple[bool,str]:
-    r,g=w["robot"],w["goal"];at=(r["x"],r["y"])==(g["x"],g["y"]);door=w["door"]
-    if mission_id=="m1":return at,("BYTE reached the exit." if at else "BYTE hasn't reached the exit cell yet.")
-    if mission_id in {"m2","m3","m5","m7"}:
-        ok=at and bool(door and door["open"])
-        return ok,("Protocol restored. BYTE reached the exit." if ok else ("The gate is still locked." if not door or not door["open"] else "BYTE hasn't reached the exit yet."))
-    if mission_id=="m4":
-        ok=at and not w["enemies"]
-        return ok,("Sentinels cleared. Exit reached." if ok else (f"Sentinels still active: {len(w['enemies'])}." if w["enemies"] else "BYTE hasn't reached the exit yet."))
-    if mission_id=="m6":
-        ok=at and bool(door and door["open"]) and all(p["powered"] for p in w["pylons"])
-        return ok,("All pylons powered. Exit reached." if ok else "Power each pylon, open the core door, and reach the exit.")
-    if mission_id=="m8":
-        ok=at and not w["enemies"] and bool(door and door["open"])
-        return ok,("NULL core reached." if ok else (f"Sentinels still active: {len(w['enemies'])}." if w["enemies"] else "The NULL core door is still sealed or BYTE hasn't reached NULL."))
-    return False,"Unknown mission objective."
+    """Every mission is graded by game_checks.grade_code from the program's own
+    results (print output, final variables, capture() values) — never from the
+    source text. This runtime only reports that the program ran to completion."""
+    return False,"Graded from your program's output."
 
+def simulate_mission(mission_id:str, code:str, detail:bool=False):
+    """Interpret the restricted AST against the mission world.
 
-def simulate_mission(mission_id:str, code:str)->tuple[bool,str,list[str]]:
-    """Interpret the restricted AST against the mission world, returning only
-    objective verdict and safe game logs. No user source is executed by Python."""
+    detail=False -> (passed, message, logs)   legacy shape used by tests
+    detail=True  -> (passed, message, logs, world, answers)
+    """
     try:
         tree=ast.parse(code)
-        world=_world(mission_id);runtime=_Runtime(world);runtime.block(tree.body)
+        world=_world(mission_id)
+        runtime=_Runtime(world)
+        runtime.block(tree.body)
+        world["vars"]={k:v for k,v in runtime.scopes[0].items() if isinstance(v,(int,float,str,bool,list))}
+        world["vars"]["_funcs"]=sorted(runtime.functions.keys())
         passed,message=_goal(mission_id,world)
-        return passed,message,runtime.logs[-40:]
+        if detail:
+            return passed,message,runtime.logs[-40:],world,world["answers"]
+        from game_checks import grade_code
+        graded,why=grade_code(mission_id,runtime.logs[-40:],world["answers"],world["vars"])
+        return graded,why,runtime.logs[-40:]
     except GameCodeError as error:
         prefix=f"Line {error.line}: " if error.line else ""
+        if detail: return False,prefix+error.message,[],{}, {}
         return False,prefix+error.message,[]
     except (_Return,_Break,_Continue):
-        return False,"return, break, or continue appeared outside its valid block.",[]
+        message="return, break, or continue appeared outside its valid block."
+        if detail: return False,message,[],{}, {}
+        return False,message,[]
     except (SyntaxError,TypeError,ValueError,ArithmeticError) as error:
-        return False,"Safe interpreter stopped: "+str(error),[]
+        message="Safe interpreter stopped: "+str(error)
+        if detail: return False,message,[],{}, {}
+        return False,message,[]

@@ -1,19 +1,17 @@
 /**
- * Mission content — the teaching layer.
+ * MISSION CONTENT — beginner Python, taught the way people actually learn it.
  *
- * Design rules (do not regress these):
- *  1. `starter` is a SCAFFOLD, never the answer. It may contain the commands the
- *     student already knows, but the thing being taught is always missing.
- *     (History: starters used to be full solutions, so missions "played
- *     themselves" and taught nothing.)
- *  2. `teach` explains the concept in plain language for a 13–18 year-old using
- *     only real-world analogies: no jargon without a definition.
- *  3. `hints` are a ladder, revealed one at a time. The last step explains the
- *     approach, never pastes the full program — students still type it.
- *  4. Copy avoids contractions that read as typos ("dont", "t like").
+ * Story: someone wiped CodeBite Camp's showcase program the night before demo
+ * day. The camp terminal (ORBIT-9) is dark except for one blinking prompt. Every
+ * line you type brings a piece of it back.
  *
- * `solution` exists only for the automated tests that assert each mission is
- * completable. It is never rendered to students.
+ * Design rules:
+ *  - Missions are ordinary Python: print, variables, maths, text, if/else,
+ *    loops, functions, lists. No walking a robot around a grid.
+ *  - The starter is a scaffold, never the answer.
+ *  - Hints are a ladder revealed one at a time; the last step describes the
+ *    approach but never pastes the finished program.
+ *  - `solution` is for automated tests only and is never rendered.
  */
 export type Mission = {
   id: string; num: string; title: string; concept: string;
@@ -21,168 +19,159 @@ export type Mission = {
 };
 
 export const fallbackMissions: Mission[] = [
-  {id:"m1",num:"01",title:"WAKE THE ROBOT",concept:"COMMANDS",xp:300,target:120,enabled:true,sort:0},
-  {id:"m2",num:"02",title:"MEMORY CORE",concept:"VARIABLES",xp:400,target:150,enabled:true,sort:1},
-  {id:"m3",num:"03",title:"THE GATE",concept:"CONDITIONALS",xp:500,target:180,enabled:true,sort:2},
-  {id:"m4",num:"04",title:"CLONE PROTOCOL",concept:"LOOPS",xp:600,target:200,enabled:true,sort:3},
-  {id:"m5",num:"05",title:"INVENTORY",concept:"LISTS",xp:600,target:220,enabled:true,sort:4},
-  {id:"m6",num:"06",title:"THE MACHINE",concept:"FUNCTIONS",xp:700,target:260,enabled:true,sort:5},
-  {id:"m7",num:"07",title:"SYSTEM FAILURE",concept:"DEBUGGING",xp:700,target:240,enabled:true,sort:6},
-  {id:"m8",num:"08",title:"NULL",concept:"FINAL PROTOCOL",xp:1000,target:360,enabled:true,sort:7},
+  {id:"p1",num:"01",title:"HELLO PROTOCOL",concept:"PRINT",xp:300,target:120,enabled:true,sort:0},
+  {id:"p2",num:"02",title:"MEMORY CORE",concept:"VARIABLES",xp:400,target:150,enabled:true,sort:1},
+  {id:"p3",num:"03",title:"POWER MATH",concept:"ARITHMETIC",xp:500,target:180,enabled:true,sort:2},
+  {id:"p4",num:"04",title:"CLONE LOOP",concept:"LOOPS",xp:600,target:200,enabled:true,sort:3},
+  {id:"p5",num:"05",title:"THE MACHINE",concept:"FUNCTIONS",xp:700,target:260,enabled:true,sort:4},
+  {id:"p6",num:"06",title:"TEXT SIGNAL",concept:"STRINGS",xp:600,target:220,enabled:true,sort:5},
+  {id:"p7",num:"07",title:"THE DOOR",concept:"IF / ELSE",xp:700,target:240,enabled:true,sort:6},
+  {id:"p8",num:"08",title:"RESTORE ORBIT-9",concept:"LISTS",xp:1000,target:360,enabled:true,sort:7},
 ];
 
 export type MissionBrief = {
-  /** one-line situation, shown on the mission card */
   desc: string;
-  /** BYTE's opening line inside the mission */
   briefing: string;
-  /** the concrete thing to achieve */
   goal: string;
-  /** plain-language concept explanation, always visible */
   teach: string;
-  /** code the student starts with — a scaffold, not an answer */
   starter: string;
-  /** hint ladder: revealed one line at a time */
   hints: string[];
   /** reference only, used by tests */
   solution: string;
 };
 
 export const missionBrief: Record<string, MissionBrief> = {
-  m1: {
-    desc: "BYTE is offline in a half-lit relay station. Send five forward commands to reach the exit.",
-    briefing: "I am awake. Barely. There is an open exit five tiles to my right, and my motors still work. Tell me where to go.",
-    goal: "Move BYTE exactly five tiles right, onto the exit.",
+  p1: {
+    desc: "ORBIT-9 is dark. Say hello and watch the screen wake up.",
+    briefing: "Nothing on the screen yet. Just a blinking cursor. Type one line and I will show you what comes back.",
+    goal: "Print exactly: Hello, Codebreakers!",
     teach:
-      "A command is an instruction you give the computer, written as a name followed by parentheses: forward(). " +
-      "The robot does it immediately, then waits for the next instruction. Five forward() lines means five steps.",
-    starter: "# Type one forward() per tile. There are five tiles to the exit.\nforward()\n",
+      "print() is the first thing everyone learns. Text inside the brackets is called a string, and it goes inside quote marks. " +
+      "Run it and the computer writes that text on the screen. That is the whole idea.",
+    starter: "# print() shows text on the screen. Fill in the message.\nprint(\"\")\n",
     hints: [
-      "One forward() moves BYTE one tile. Count the tiles between BYTE and the exit.",
-      "That is five tiles, so you need five forward() lines.",
-      "Copy the forward() line four more times, each on its own line, then press Run Code.",
+      "print(\"\") is empty — there is no text between the quotes.",
+      "Put the words Hello, Codebreakers! between the quote marks.",
+      "The line should read: print(\"Hello, Codebreakers!\") — keep the quotes and the dot at the end.",
     ],
-    solution: "forward()\nforward()\nforward()\nforward()\nforward()\n",
+    solution: 'print("Hello, Codebreakers!")\n',
   },
-  m2: {
-    desc: "The memory core is empty. Store enough energy to open the sealed gate, then get BYTE across.",
-    briefing: "The gate is sealed. It only unlocks when my energy reads 10. I have 0, and there is a spare core you can write to.",
-    goal: "Store 10 in the energy value, open the gate, then reach the exit.",
+  p2: {
+    desc: "The screen works, but the suit has no power stored anywhere.",
+    briefing: "Memory is empty. Everything I know disappears when the program ends unless you store it somewhere first.",
+    goal: "Store 15 in a variable called power, then print it.",
     teach:
-      "A variable is a labelled box in the computer's memory. Writing energy = 10 puts the number 10 in a box called energy. " +
-      "Anywhere the program says energy after that, the computer reads 10. The gate checks that box before it opens.",
-    starter: "# Put the number 10 into the box named energy, then open the gate.\nenergy = 0\n\n# TODO: open the gate, then walk BYTE through it.\n",
+      "A variable is a name for a value you want to keep. power = 15 means \"remember 15 under the name power\". " +
+      "You can use that name anywhere later, and the computer reads the value back for you.",
+    starter: "# power = 15 stores the number 15 under the name power.\npower = 0\n\n# TODO: print the value so the terminal shows 15.\n",
     hints: [
-      "energy = 0 stores the number 0. The gate needs the box to hold 10.",
-      "Change that line to energy = 10. The gate reads the box, not your intentions.",
-      "Then call open_door(), and follow with five forward() lines to cross to the exit.",
+      "power = 0 stores zero. That is why the terminal shows 0.",
+      "Change the number to 15 so the name holds the right value.",
+      "Then add a second line: print(power) — with no quotes, because you want the value, not the word.",
     ],
-    solution: "energy = 10\nopen_door()\nforward()\nforward()\nforward()\nforward()\nforward()\n",
+    solution: "power = 15\nprint(power)\n",
   },
-  m3: {
-    desc: "The gate only opens when energy reaches 5. Collect both cells, then decide with if.",
-    briefing: "Two energy cells lie on my path ahead. The gate reads my energy and refuses to open below 5. Make me check before I try.",
-    goal: "Collect both cells, then open the gate only if energy is at least 5.",
+  p3: {
+    desc: "The reactor needs exactly 35 units after a small drain. Do the maths in code.",
+    briefing: "The reactor starts at 50. A drain of 15 hits it before ignition. I could do this in my head, but do it in code so the machine can repeat it.",
+    goal: "Start with energy = 50, subtract 15, and keep 35 as the answer.",
     teach:
-      "An if statement lets the program choose. if energy >= 5: open_door() means \"check the box first; only open when it holds 5 or more\". " +
-      "Lines tucked underneath an if belong to it — that indentation is how Python knows which lines are inside the decision.",
-    starter: "energy = 0\nforward()\nforward()\ncollect()\nforward()\n\n# TODO: collect the second cell, then open the gate ONLY if energy >= 5.\nforward()\n",
+      "Code does maths the way you write it: + adds, - subtracts, * multiplies and / divides. " +
+      "You can store the result back into the same variable: energy = energy - 15 takes the value, subtracts, and puts it back.",
+    starter: "# Start at 50, then subtract 15 from it.\nenergy = 50\nenergy = 0\n\n# TODO: fix the second line so energy ends up as 35.\n",
     hints: [
-      "collect() picks up a cell. The energy you already have is added to when you collect.",
-      "After you collect both cells, energy will be 6. Write: if energy >= 5: and put open_door() on the next line, indented.",
-      "Finish with forward() twice to pass through the open gate and reach the exit.",
+      "The second line throws away the 50 and stores 0 instead.",
+      "Use the variable on both sides: energy = energy - 15.",
+      "Add print(energy) to check the result is 35.",
     ],
-    solution:
-      "energy = 0\nforward()\nforward()\ncollect()\nforward()\ncollect()\nforward()\nif energy >= 5:\n    open_door()\nforward()\nforward()\n",
+    solution: "energy = 50\nenergy = energy - 15\nprint(energy)\n",
   },
-  m4: {
-    desc: "Three sentinels guard the bridge. Repeat your attack and movement with a loop.",
-    briefing: "Three sentinels stand between me and the exit. Hitting each one by hand is three copies of the same code. There is a shorter way.",
-    goal: "Clear all three sentinels with a loop, then step onto the exit.",
+  p4: {
+    desc: "Eight charging lights. Writing the same line eight times is not the answer.",
+    briefing: "I could ask you to type the same command over and over, but there is a shortcut, and it is the best part of programming.",
+    goal: "Use a loop to print the numbers 1 to 8, then print the total, which is 36.",
     teach:
-      "A loop repeats the lines underneath it. for i in range(3): means \"do the following block three times\". " +
-      "The block is the indented part. Each pass removes one sentinel, so three passes clear the bridge.",
-    starter: "# range(3) repeats the indented block three times.\nfor i in range(3):\n    attack()\n\n# TODO: move between sentinels, then reach the exit.\n",
+      "A for loop repeats the lines underneath it. for rung in range(1, 9): counts from 1 up to 8 (Python stops one before the " +
+      "second number). Each pass through the loop adds the number into total.",
+    starter: "# Repeat the indented lines for 1 up to 8.\ntotal = 0\nfor rung in range(1, 9):\n    total = 0\n\n# TODO: print each number, and add it to total.\n",
     hints: [
-      "One sentinel sits directly in front of BYTE. attack() hits it, forward() steps into its place.",
-      "Both need repeating, so both belong inside the loop. Add forward() on an indented line under the for.",
-      "After the loop BYTE still has two tiles to travel. Add two forward() lines outside the loop (no indentation).",
+      "Inside the loop you want two things: print the current number and add it to total.",
+      "The loop variable is rung. Inside the loop: print(rung) and total = total + rung, both indented.",
+      "When the loop ends, the total of 1 to 8 is 36. Print total after the loop, not inside it.",
     ],
-    solution: "for i in range(3):\n    attack()\n    forward()\nforward()\nforward()\n",
+    solution: "total = 0\nfor rung in range(1, 9):\n    print(rung)\n    total = total + rung\nprint(total)\n",
   },
-  m5: {
-    desc: "The cargo cache holds three tools. Collect each into your list, then open the supply door.",
-    briefing: "The supply door wants my inventory to hold all three tools: laser, ice and fire. Collect them and carry them for me.",
-    goal: "Collect the three tools, keep them in a list, and open the supply door.",
+  p5: {
+    desc: "One useful instruction, used three times. Give it a name.",
+    briefing: "There is a rule I need to apply again and again. Instead of writing it over and over, name it once and call the name.",
+    goal: "Write a function called double that doubles a number, use it on 8, and print 16.",
     teach:
-      "A list holds several items in one place, like a backpack. weapons = [] creates an empty backpack. " +
-      "collect() drops what you pick up into that list, and the door checks that laser, ice and fire are all inside it.",
-    starter: "# The backpack starts empty.\nweapons = []\n\n# TODO: walk the corridor, collect all three tools, then open the door\nforward()\n",
+      "A function is a name for a set of steps. def double(n): creates it, return sends a value back to whoever called it. " +
+      "double(8) runs the function with n equal to 8. Change the steps once and every call follows.",
+    starter: "# Finish the function so it returns double the input.\ndef double(n):\n    return 0\n\n# TODO: call the function with 8 and print the result.\n",
     hints: [
-      "Three tools are on the floor ahead of BYTE. Each collect() takes the one you are standing on or facing.",
-      "The tools sit two tiles apart, so you need forward() between the collect() calls.",
-      "After the third collect(), call open_door(), then forward() twice to leave.",
+      "return 0 always gives back zero, no matter what was passed in.",
+      "Multiply the input by two: return n * 2.",
+      "Then print(double(8)) and the terminal should show 16.",
     ],
-    solution:
-      "weapons = []\ncollect()\nforward()\ncollect()\nforward()\ncollect()\nforward()\nforward()\nopen_door()\nforward()\nforward()\n",
+    solution: "def double(n):\n    return n * 2\n\nprint(double(8))\n",
   },
-  m6: {
-    desc: "Three pylons line the corridor. Charge each one, open the core door, then walk BYTE out.",
-    briefing: "Three pylons need charging from the tile in front of each. I am going to repeat myself a lot. Give my actions a name instead.",
-    goal: "Write a function that charges a pylon, use it on all three, then open the door and leave.",
+  p6: {
+    desc: "Two halves of a message drifted apart. Join them back into one line.",
+    briefing: "The display booted, but it shows two separate fragments. Text can be joined, like clicking two pieces of a broken sign together.",
+    goal: "Join the two pieces and print: Codebreaker Tawsif reporting for duty",
     teach:
-      "A function is a named set of instructions you can use again and again. def charge_pylon(): defines it, " +
-      "and charge_pylon() runs it. Change the instructions once and every call updates — that is why programmers bundle repeated work into functions.",
-    starter: "# Define a function, then call it once per pylon.\ndef charge_pylon():\n    charge()\n\n# TODO: charge all three pylons, open the door, and reach the exit.\n",
+      "Text (a string) can be joined with the + sign. \"Codebreaker \" + \"Tawsif\" puts them together into one longer string. " +
+      "Watch the space: if you forget it inside the quotes, the words run together.",
+    starter: '# Join the two pieces with + and print the result.\npart1 = "Codebreaker "\npart2 = "Tawsif"\n\n# TODO: print the two parts joined into one line.\n',
     hints: [
-      "charge_pylon() is already defined for you. Defining it does nothing until you call it.",
-      "Each pylon is two tiles apart, so the pattern is: call, forward(), call, forward(), call.",
-      "Then open_door(), followed by four forward() lines to reach the exit.",
+      "part1 already ends with a space, so you do not need to add one.",
+      "You can print the sum of two strings just like you print numbers: print(part1 + part2).",
+      "Add the ending text too, so the sentence reads: Codebreaker Tawsif reporting for duty",
     ],
-    solution:
-      "def charge_pylon():\n    charge()\n\ncharge_pylon()\nforward()\ncharge_pylon()\nforward()\ncharge_pylon()\nopen_door()\nforward()\nforward()\nforward()\nforward()\n",
+    solution: 'part1 = "Codebreaker "\npart2 = "Tawsif"\nprint(part1 + part2 + " reporting for duty")\n',
   },
-  m7: {
-    desc: "NULL corrupted the gate script. Read the condition, fix the broken syntax, and restore the path.",
-    briefing: "Someone edited my gate script and left it broken. It will not even start. Find the mistake, repair it, and get me out.",
-    goal: "Repair the broken if line so the gate opens, then reach the exit.",
+  p7: {
+    desc: "The door asks for a score. Program it to decide, instead of you deciding for it.",
+    briefing: "This door used to check whether a Codebreaker scored 50 or more. Now it must decide by itself, and announce what it chose.",
+    goal: "If score is 50 or more, print access granted. Otherwise print access denied.",
     teach:
-      "This is debugging: the program is not wrong about what to do, it is written in a shape the computer cannot read. " +
-      "In Python, an if line ends with a colon (:) and the lines it controls are indented beneath it. Either one missing breaks the whole file.",
-    starter: "# NULL broke this line. Read it out loud, then repair it.\nenergy = 10\nif energy >= 5\n    open_door()\nforward()\nforward()\nforward()\nforward()\n",
+      "An if statement lets the program choose. In Python you write if score >= 50: — note the colon — then indent the line that should " +
+      "happen when the test is true. else: catches everything that does not pass the test.",
+    starter: "# score is 82. Let the program decide.\nscore = 82\n\n# TODO: if score >= 50 you should print access granted, otherwise access denied.\nprint(\"nothing happens yet\")\n",
     hints: [
-      "Run it first and read the error. The error message tells you which line and which character is missing.",
-      "if energy >= 5 is missing a colon at the end. A colon is how Python knows a block is starting.",
-      "Add the colon after 5, keep the indentation in front of open_door(), then run it.",
+      "Start with if score >= 50: and the next line indented underneath.",
+      "Add else: at the same indentation as if, then print access denied under it.",
+      "With score = 82 the first branch runs, so the terminal should show: access granted",
     ],
-    solution: "energy = 10\nif energy >= 5:\n    open_door()\nforward()\nforward()\nforward()\nforward()\n",
+    solution: 'score = 82\nif score >= 50:\n    print("access granted")\nelse:\n    print("access denied")\n',
   },
-  m8: {
-    desc: "NULL CORE detected. Bring every skill: a loop, a collected power cell, a sentinel attack, and a gate override.",
-    briefing: "This is the core. Two sentinels guard it and their energy cells will power the gate. Everything you learned goes here, and nothing is spelled out for you.",
-    goal: "Clear both sentinels, collect their energy, open the core gate, and reach NULL.",
+  p8: {
+    desc: "The last piece of ORBIT-9 is a list. Put three things in it, then count them.",
+    briefing: "This is the final screen. It needs a container for the tools we recovered, and it should be able to tell me how many there are.",
+    goal: "Create an empty list called tools, add three tools to it, then print how many there are.",
     teach:
-      "Nothing new to learn — this is the exam. You need four things working together: a loop to repeat the clearing, collect() for the energy, " +
-      "a condition to check energy before opening the gate, and forward() to walk in. Reuse the patterns from missions 1 to 7.",
-    starter: "# Everything you need, you have already used. Build it.\nenergy = 0\nforward()\n",
+      "A list holds several values in one place: tools = [] is an empty list. .append() adds an item to the end. " +
+      "len(tools) tells you how many items are inside. Lists are how real programs keep collections of things.",
+    starter: "# Start with an empty list and add three tools.\ntools = []\n\n# TODO: append three tools, then print how many there are.\n",
     hints: [
-      "Look at the map: two sentinels, each standing on an energy cell. You must attack first, then collect.",
-      "That pair of actions repeats, so it belongs in a loop: for step in range(2): with attack() and collect() indented underneath.",
-      "After both cells, energy is 6. Guard the gate with if energy >= 6:, put open_door() under it, then four forward() lines to reach NULL.",
+      "Add one item at a time: tools.append(\"laser\").",
+      "Add two more, so the list holds three items in total.",
+      "Then print(len(tools)) and the terminal should show 3.",
     ],
-    solution:
-      "energy = 0\nfor i in range(2):\n    forward()\n    attack()\n    collect()\nif energy >= 6:\n    open_door()\nforward()\nforward()\nforward()\nforward()\n",
+    solution: 'tools = []\ntools.append("laser")\ntools.append("ice")\ntools.append("fire")\nprint(len(tools))\n',
   },
 };
 
-/** Commands BYTE understands, shown in the mission reference panel. */
+/** Commands and built-ins the student can use, shown in the reference panel. */
 export const commandReference: { name: string; syntax: string; what: string }[] = [
-  { name: "forward", syntax: "forward()", what: "Move one tile in the direction BYTE faces." },
-  { name: "left / right", syntax: "left()  right()", what: "Turn 90°, without moving." },
-  { name: "backward", syntax: "backward()", what: "Step one tile backwards." },
-  { name: "attack", syntax: "attack()", what: "Destroy the sentinel directly in front of BYTE." },
-  { name: "collect", syntax: "collect()", what: "Pick up the item BYTE stands on or faces." },
-  { name: "open_door", syntax: "open_door()", what: "Unlock the gate if the requirements are met." },
-  { name: "charge", syntax: "charge()", what: "Power the pylon BYTE is next to." },
-  { name: "scan", syntax: "scan()", what: "Ask BYTE what is directly ahead." },
+  { name: "print", syntax: "print(...)", what: 'Show a value on the screen. Text needs quotes: print("hi").' },
+  { name: "variable", syntax: "score = 10", what: "Store a value under a name so you can use it later." },
+  { name: "maths", syntax: "+  -  *  /", what: "Add, subtract, multiply and divide numbers." },
+  { name: "text join", syntax: '"a" + "b"', what: "Join two strings into one longer string." },
+  { name: "if / else", syntax: "if x >= 50:", what: "Run indented lines only when a condition is true." },
+  { name: "for loop", syntax: "for i in range(1, 5):", what: "Repeat the indented lines for each number." },
+  { name: "function", syntax: "def double(n):", what: "Name a set of steps. Use return to send a value back." },
+  { name: "list", syntax: "tools = []", what: "A container for several values. Add with .append()." },
+  { name: "len", syntax: "len(tools)", what: "How many items are in a list, or letters in a string." },
 ];

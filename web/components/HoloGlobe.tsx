@@ -50,7 +50,7 @@ export default function HoloGlobe(){
   const [supported,setSupported]=useState<boolean|null>(null);
   useEffect(()=>setSupported(webglAvailable()),[]);
 
-  return <div className="globe-box" role="img" aria-label="Holographic globe showing the NULL protocol status">
+  return <div className="globe-box" role="img" aria-label="Holographic globe showing ORBIT-9 recovery status">
     {supported===true
       ? <GlobeBoundary>
           <Canvas camera={{position:[0,0,3.15],fov:44}} dpr={[1,1.35]} gl={{alpha:true,antialias:false,powerPreference:"low-power",failIfMajorPerformanceCaveat:false}}>

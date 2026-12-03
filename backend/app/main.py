@@ -1,4 +1,4 @@
-"""CODEBREAKERS: NULL PROTOCOL API — SQLAlchemy-backed FastAPI service.
+"""CODEBREAKERS: ORBIT-9 API — SQLAlchemy-backed FastAPI service.
 
 The live game never evaluates submitted source. /api/code/run parses Python
 ASTs and permits only a deliberately tiny allowlist. JWTs are issued after
@@ -27,8 +27,13 @@ from sqlalchemy import (Boolean, DateTime, ForeignKey, Integer, String, Text,
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 try:  # package import (uvicorn app.main:app)
     from .game_runtime import simulate_mission
+    from .game_checks import grade_code
 except ImportError:  # plain module import (uvicorn app:app from backend/)
     from game_runtime import simulate_mission
+    from game_checks import grade_code
+
+# The current mission set. Anything else in the table is a retired row.
+MISSION_IDS = ("p1","p2","p3","p4","p5","p6","p7","p8")
 
 SECRET_KEY = os.environ.get("SECRET_KEY", "dev-only-change-me-in-production")
 DATABASE_URL = os.environ.get("DATABASE_URL", "sqlite:///./codebreakers.db")
@@ -137,18 +142,25 @@ def seed_db():
     if not inspect(engine).has_table("missions"):
         return
     with SessionLocal() as db:
-        if not db.get(Mission, "m1"):
-            rows = [
-                ("m1","01","WAKE THE ROBOT","COMMANDS",300,120),
-                ("m2","02","MEMORY CORE","VARIABLES",400,150),
-                ("m3","03","THE GATE","CONDITIONALS",500,180),
-                ("m4","04","CLONE PROTOCOL","LOOPS",600,200),
-                ("m5","05","INVENTORY","LISTS",600,220),
-                ("m6","06","THE MACHINE","FUNCTIONS",700,260),
-                ("m7","07","SYSTEM FAILURE","DEBUGGING",700,240),
-                ("m8","08","NULL","FINAL PROTOCOL",1000,360),
-            ]
-            for order,(mid,num,title,concept,xp,target) in enumerate(rows):
+        rows = [
+                ("p1","01","HELLO PROTOCOL","PRINT",300,120),
+                ("p2","02","MEMORY CORE","VARIABLES",400,150),
+                ("p3","03","POWER MATH","ARITHMETIC",500,180),
+                ("p4","04","CLONE LOOP","LOOPS",600,200),
+                ("p5","05","THE MACHINE","FUNCTIONS",700,260),
+                ("p6","06","TEXT SIGNAL","STRINGS",600,220),
+                ("p7","07","THE DOOR","IF / ELSE",700,240),
+                ("p8","08","RESTORE ORBIT-9","LISTS",1000,360),
+        ]
+        # Retire rows from a previous mission set so nothing stale is served.
+        for stale in db.scalars(select(Mission)).all():
+            if stale.id not in MISSION_IDS:
+                db.delete(stale)
+        # Idempotent: only insert mission rows that are missing, so an older
+        # database (including one seeded with the previous m1-m8 ids) upgrades
+        # cleanly and seeding can run twice without a UNIQUE violation.
+        for order,(mid,num,title,concept,xp,target) in enumerate(rows):
+            if not db.get(Mission, mid):
                 db.add(Mission(id=mid,num=num,title=title,concept=concept,xp=xp,target=target,sort=order))
         if not db.get(Student, "ADMIN"):
             _new_student(db,"ADMIN","GAME MASTER","1337","admin","Staff")
@@ -206,7 +218,7 @@ def _mission_dict(m: Mission) -> dict[str, Any]:
     return {"id":m.id,"num":m.num,"title":m.title,"concept":m.concept,"xp":m.xp,
             "target":m.target,"enabled":m.enabled,"sort":m.sort}
 
-app = FastAPI(title="CODEBREAKERS: NULL PROTOCOL API", version="3.0.0",
+app = FastAPI(title="CODEBREAKERS: ORBIT-9 API", version="3.1.0",
               description="A safe, authenticated coding-game API. Submitted source is validated, never executed.")
 
 class LoginIn(BaseModel): id: str; code: str
@@ -241,8 +253,13 @@ def logout(user: Student = Depends(current_user)):
     return {"ok":True}
 
 @app.get("/api/auth/me")
-def me(user: Student = Depends(current_user)):
-    return {"id":user.id,"name":user.name,"role":user.role,"xp":user.xp,"missions":user.missions}
+def me(user: Student = Depends(current_user), db: Session = Depends(get_db)):
+    # Count only the current mission set, so a retired mission row cannot
+    # inflate a student's cleared-mission total.
+    cleared = db.scalar(select(func.count()).select_from(Progress).where(
+        Progress.student_id == user.id, Progress.completed == True,  # noqa: E712
+        Progress.mission_id.in_(MISSION_IDS))) or 0
+    return {"id":user.id,"name":user.name,"role":user.role,"xp":user.xp,"missions":int(cleared)}
 
 @app.get("/api/students/me")
 def student_me(user: Student = Depends(current_user)):
@@ -285,7 +302,11 @@ def profile_patch(body: StudentPatch, user: Student = Depends(current_user), db:
 
 @app.get("/api/missions")
 def missions(db: Session = Depends(get_db)):
-    return [_mission_dict(m) for m in db.scalars(select(Mission).order_by(Mission.sort)).all()]
+    """Only the current mission set is public. Rows left over from an older
+    deployment (the retired m1-m8 ids) are never returned to the client."""
+    rows = db.scalars(select(Mission).order_by(Mission.sort)).all()
+    current = [m for m in rows if m.id in MISSION_IDS]
+    return [_mission_dict(m) for m in current]
 
 @app.get("/api/missions/{mission_id}")
 def mission(mission_id: str, db: Session = Depends(get_db)):
@@ -303,9 +324,9 @@ def mission_start(mission_id: str, user: Student = Depends(current_user), db: Se
     return {"ok":True}
 
 # Server-side safe syntax policy. No submitted source reaches exec/eval/compile.
-ALLOWED_CALLS={"forward","backward","left","right","attack","defend","collect","open_door","open_gate","scan","wait","say","charge","use","print","range","len","abs","min","max","int","str"}
-ALLOWED_METHODS={"append","extend","pop","remove"}
-ALLOWED_NODES=(ast.Module,ast.Expr,ast.Assign,ast.AugAssign,ast.If,ast.For,ast.While,ast.FunctionDef,ast.Return,ast.Break,ast.Continue,ast.Pass,ast.Call,ast.Name,ast.Load,ast.Store,ast.Constant,ast.BinOp,ast.UnaryOp,ast.BoolOp,ast.Compare,ast.List,ast.Subscript,ast.Attribute,ast.arguments,ast.arg,ast.Add,ast.Sub,ast.Mult,ast.Div,ast.FloorDiv,ast.Mod,ast.Pow,ast.USub,ast.UAdd,ast.Not,ast.And,ast.Or,ast.Eq,ast.NotEq,ast.Lt,ast.LtE,ast.Gt,ast.GtE)
+ALLOWED_CALLS={"print","input","capture","remember","range","len","abs","min","max","int","str","float","sum","round","sorted"}
+ALLOWED_METHODS={"append","extend","pop","remove","insert","sort","count","index"}
+ALLOWED_NODES=(ast.Module,ast.Expr,ast.Assign,ast.AugAssign,ast.If,ast.For,ast.While,ast.FunctionDef,ast.Return,ast.Break,ast.Continue,ast.Pass,ast.Call,ast.Name,ast.Load,ast.Store,ast.Constant,ast.JoinedStr,ast.FormattedValue,ast.BinOp,ast.UnaryOp,ast.BoolOp,ast.Compare,ast.List,ast.Subscript,ast.Attribute,ast.arguments,ast.arg,ast.Add,ast.Sub,ast.Mult,ast.Div,ast.FloorDiv,ast.Mod,ast.Pow,ast.USub,ast.UAdd,ast.Not,ast.And,ast.Or,ast.Eq,ast.NotEq,ast.Lt,ast.LtE,ast.Gt,ast.GtE)
 
 def validate_code(code: str) -> dict[str,Any]:
     if len(code)>12000: return {"accepted":False,"errors":[{"line":None,"message":"Code size limit exceeded."}],"api_calls":[]}
@@ -321,7 +342,7 @@ def validate_code(code: str) -> dict[str,Any]:
             fn=node.func
             if isinstance(fn,ast.Name):
                 if fn.id not in ALLOWED_CALLS and fn.id not in user_funcs:
-                    errors.append({"line":node.lineno,"message":f"Unknown command '{fn.id}()'. BYTE doesn't know that move."})
+                    errors.append({"line":node.lineno,"message":f"Unknown function '{fn.id}()'. This sandbox allows print, len, range, abs, min, max, int, str, float, sum, round, sorted and any function you define with def."})
                 elif fn.id in ALLOWED_CALLS: api_calls.append(fn.id)
             elif isinstance(fn,ast.Attribute):
                 if fn.attr not in ALLOWED_METHODS: errors.append({"line":node.lineno,"message":f"Method '.{fn.attr}()' is not allowed."})
@@ -329,9 +350,14 @@ def validate_code(code: str) -> dict[str,Any]:
     return {"accepted":not errors,"errors":errors,"api_calls":api_calls}
 
 def validate_objective(mission_id: str, code: str) -> tuple[bool, str]:
-    """Run the bounded custom Python-subset interpreter against a virtual mission world."""
-    passed, message, _logs = simulate_mission(mission_id, code)
-    return passed, message
+    """Execute in the sandbox and grade the RESULTS, never the source text.
+
+    Code missions (print / variables / maths / text / if-else / functions /
+    lists) are judged on print() output and captured values. The two simulation
+    missions are judged on the world state the interpreter produced.
+    """
+    passed, message, logs, world, answers = simulate_mission(mission_id, code, detail=True)
+    return grade_code(mission_id, logs, answers, world.get("vars", {}))
 
 @app.post("/api/missions/{mission_id}/submit")
 def mission_submit(mission_id: str, body: CodeIn, user: Student = Depends(current_user), db: Session = Depends(get_db)):
@@ -381,9 +407,11 @@ def mission_complete(mission_id: str, body: CompleteIn = CompleteIn(), user: Stu
 @app.get("/api/leaderboard")
 def leaderboard(db: Session = Depends(get_db)):
     rows=db.scalars(select(Student).where(Student.role=="student",Student.active==True).order_by(Student.xp.desc(),Student.id)).all()
-    return [{"id":s.id,"name":s.name,"xp":s.xp,"missions":s.missions,"bugs":s.bugs,"team":s.team} for s in rows]
+    counts=dict(db.execute(select(Progress.student_id, func.count()).where(
+        Progress.completed==True, Progress.mission_id.in_(MISSION_IDS)).group_by(Progress.student_id)).all())  # noqa: E712
+    return [{"id":s.id,"name":s.name,"xp":s.xp,"missions":int(counts.get(s.id,0)),"bugs":s.bugs,"team":s.team} for s in rows]
 
-DEVELOPER={"name":"Md Abu Tawsif","role":"AI Automation Developer / Software Builder","bio":"A young developer who looked at a boring coding class and decided it should feel like a mission.","skills":["AI Automation","Software Building","Python","JavaScript / TypeScript","Web Apps"],"projects":[{"name":"CODEBREAKERS: NULL PROTOCOL","description":"A story-driven code adventure for CodeBite Camp."},{"name":"Automation systems","description":"Practical workflows that make repetitive work disappear."}],"links":{"github":"https://github.com/","portfolio":"https://example.com/","contact":"https://example.com/"}}
+DEVELOPER={"name":"Md Abu Tawsif","role":"AI Automation Developer / Software Builder","bio":"A young developer who looked at a boring coding class and decided it should feel like a mission.","skills":["AI Automation","Software Building","Python","JavaScript / TypeScript","Web Apps"],"projects":[{"name":"CODEBREAKERS: ORBIT-9","description":"A story-driven Python adventure for CodeBite Camp."},{"name":"Automation systems","description":"Practical workflows that make repetitive work disappear."}],"links":{"github":"https://github.com/","portfolio":"https://example.com/","contact":"https://example.com/"}}
 @app.get("/api/developer")
 def developer(): return DEVELOPER
 
@@ -556,4 +584,4 @@ async def events(request: Request, user: Student = Depends(current_user)):
 
 @app.get("/health")
 @app.get("/api/health")
-def health(): return {"status":"SYSTEM READY","game":"CODEBREAKERS: NULL PROTOCOL","database":"configured"}
+def health(): return {"status":"SYSTEM READY","game":"CODEBREAKERS: ORBIT-9","database":"configured"}
