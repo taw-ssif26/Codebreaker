@@ -2,17 +2,21 @@ services:
   - type: web
     name: codebreakers-api
     runtime: python
+    plan: free
+    # REQUIRED. The FastAPI app lives in backend/app/main.py, so the service
+    # must be rooted at backend/. See DEPLOYMENT.md → "Render start command".
     rootDir: backend
     buildCommand: pip install -r requirements.txt
-    preDeployCommand: alembic upgrade head
-    startCommand: uvicorn app:app --host 0.0.0.0 --port $PORT
+    startCommand: ./start.sh
     healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
-        sync: false
+        sync: false            # paste the Neon postgresql+psycopg:// URL
       - key: SECRET_KEY
         generateValue: true
       - key: AUTO_CREATE_SCHEMA
-        value: "false"
+        value: "false"         # Alembic owns the schema
       - key: CORS_ORIGINS
-        sync: false
+        sync: false            # https://<your-app>.vercel.app
+      - key: PYTHON_VERSION
+        value: "3.12.6"

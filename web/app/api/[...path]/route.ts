@@ -9,6 +9,14 @@ type Ctx = { params: Promise<{ path: string[] }> };
 async function proxy(request: NextRequest, ctx: Ctx) {
   const { path } = await ctx.params;
   const joined = path.join("/");
+
+  // The landing page probes the session on load. Without a cookie the visitor is
+  // simply not signed in, so answer it locally instead of emitting a 401 that
+  // shows up as a red error in every browser console.
+  if (joined === "auth/me" && !request.cookies.get(COOKIE)?.value) {
+    return NextResponse.json({ authenticated: false }, { status: 200, headers: { "cache-control": "no-store" } });
+  }
+
   const target = `${BACKEND}/api/${path.map(encodeURIComponent).join("/")}${request.nextUrl.search}`;
   const headers = new Headers();
   const contentType = request.headers.get("content-type");

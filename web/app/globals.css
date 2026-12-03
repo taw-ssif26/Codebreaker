@@ -83,3 +83,27 @@ body::before{content:"";position:fixed;inset:0;z-index:-2;background:linear-grad
 .metric-ok{color:#5ef2c0;text-shadow:0 0 18px rgba(70,240,190,.35)}
 .metric-warn{color:#ffd06a;text-shadow:0 0 18px rgba(255,200,90,.28)}
 .metric-danger{color:#ff819b;text-shadow:0 0 18px rgba(255,110,140,.3)}
+/* ── teaching layer ─────────────────────────────────────────── */
+.teach-panel{border-radius:10px;padding:13px 15px;margin-bottom:12px;background:linear-gradient(150deg,rgba(9,32,54,.9),rgba(5,17,32,.9));border:1px solid rgba(57,196,240,.22)}
+.teach-head{display:flex;align-items:center;gap:7px;color:var(--cyan);font:9px var(--mono);letter-spacing:.1em}
+.teach-head svg{color:var(--amber);flex:none}
+.teach-panel p{margin:9px 0 10px;color:#c3dbe6;font-size:11.5px;line-height:1.65}
+.teach-panel .text-link{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:0;color:#7fd8ec;font:9px var(--mono);letter-spacing:.08em;cursor:pointer}
+.teach-panel .text-link:hover{color:#fff}
+.rot-90{transform:rotate(90deg);transition:transform .15s}
+.cmd-list{margin:11px 0 0;padding:10px 0 0;border-top:1px solid rgba(80,170,205,.16);display:grid;gap:6px}
+.cmd-row{display:grid;grid-template-columns:112px 1fr;gap:9px;align-items:baseline}
+.cmd-row dt{margin:0}
+.cmd-row code{font:10px var(--mono);color:#9ff0bf;background:rgba(9,55,45,.5);border:1px solid rgba(70,220,170,.22);border-radius:4px;padding:2px 6px;white-space:nowrap}
+.cmd-row dd{margin:0;color:#a9c6d4;font-size:10.5px;line-height:1.45}
+.hint-count{font:8px var(--mono);color:var(--amber);margin-left:2px}
+.hint-ladder p{margin:7px 0 0;color:#cfe9f3;font-size:11px;line-height:1.6;opacity:.72}
+.hint-ladder p.hint-current{opacity:1;color:#effbff;border-left:2px solid var(--amber);padding-left:8px}
+.hint-note{display:block;margin-top:10px;color:#7c9dad;font-size:9px;line-height:1.5}
+.hint-note b{color:#8fe9c4}
+@media(max-width:780px){.cmd-row{grid-template-columns:1fr;gap:2px}.cmd-row dd{padding-left:0}}
+.byte-briefing{margin-top:9px;border:1px dashed rgba(57,196,240,.26);border-radius:8px;padding:9px 11px;background:rgba(4,22,38,.5)}
+.byte-briefing summary{display:flex;align-items:center;gap:6px;cursor:pointer;color:#8fd8ea;font:9px var(--mono);letter-spacing:.09em;list-style:none}
+.byte-briefing summary::-webkit-details-marker{display:none}
+.byte-briefing[open] summary{color:var(--cyan)}
+.byte-briefing p{margin:8px 0 0;color:#c6dfe9;font-size:11px;line-height:1.6}

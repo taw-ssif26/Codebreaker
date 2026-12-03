@@ -11,7 +11,7 @@ os.environ["SECRET_KEY"] = "test-key-not-for-production"
 os.environ["AUTO_CREATE_SCHEMA"] = "true"
 
 from fastapi.testclient import TestClient
-from app import app, Base, engine, seed_db
+from app.main import app, Base, engine, seed_db
 
 client = TestClient(app)
 

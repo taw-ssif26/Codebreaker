@@ -23,10 +23,30 @@ def test_migration_is_idempotent_on_preview_schema(tmp_path, monkeypatch):
     for name in [m for m in list(sys.modules) if m == "app"]:
         sys.modules.pop(name)
     import importlib
-    import app as app_module
+    import app.main as app_module
     importlib.reload(app_module)  # preview path creates the schema
     result = _alembic(f"sqlite:///{tmp_path/'preview.db'}", "upgrade", "head")
     assert result.returncode == 0, result.stderr
+
+def test_app_importable_as_package_entrypoint():
+    """Render boots `uvicorn app.main:app`; the package layout must expose it."""
+    sys.path.insert(0, str(BACKEND))
+    import importlib
+    module = importlib.import_module("app.main")
+    assert hasattr(module, "app"), "app.main must expose the ASGI `app` object"
+    assert callable(getattr(module.app, "__call__")), "app must be an ASGI callable"
+    import app as package
+    assert hasattr(package, "app"), "the app package must re-export `app`"
+
+
+def test_render_start_script_present_and_executable():
+    script = BACKEND / "start.sh"
+    assert script.exists(), "backend/start.sh is the documented Render start command"
+    assert os.access(script, os.X_OK), "start.sh must be executable in git"
+    body = script.read_text()
+    assert "app.main:app" in body
+    assert "alembic upgrade head" in body
+
 
 def test_runtime_never_calls_python_execution_builtins():
     import ast

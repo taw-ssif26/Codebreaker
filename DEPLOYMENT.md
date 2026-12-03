@@ -32,7 +32,7 @@ Estimated time: ~25 minutes. Everything below is copy-pasteable.
 cd codebreakers/backend
 python3 -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-AUTO_CREATE_SCHEMA=true SECRET_KEY=dev-secret uvicorn app:app --host 0.0.0.0 --port 8001
+AUTO_CREATE_SCHEMA=true SECRET_KEY=dev-secret uvicorn app.main:app --host 0.0.0.0 --port 8001
 # → http://127.0.0.1:8001/health  ⇒  {"status":"SYSTEM READY", ...}
 
 # terminal 2 — web
@@ -96,7 +96,7 @@ No manual table creation is needed — Alembic owns the schema.
 | Runtime | Python 3 |
 | Build Command | `pip install -r requirements.txt` |
 | Pre-Deploy Command | `alembic upgrade head` |
-| Start Command | `uvicorn app:app --host 0.0.0.0 --port $PORT` |
+| Start Command | `./start.sh`  (or `uvicorn app.main:app --host 0.0.0.0 --port $PORT`) |
 | Health Check Path | `/health` |
 
 Environment variables:
@@ -182,6 +182,8 @@ pg_dump "postgresql://USER:PASSWORD@HOST/DBNAME?sslmode=require" -Fc -f codebrea
 
 | Symptom | Cause | Fix |
 |---|---|---|
+| `Error loading ASGI app. Could not import module "app.main"` | Render service is rooted at the repo root, but the app lives in `backend/app/main.py` | Set **Root Directory → `backend`**, or keep it empty and use `./backend/start.sh` as the start command |
+| `Error loading ASGI app. Could not import module "app"` | Start command still says `app:app` on an older checkout | Use `app.main:app` or just `./start.sh` |
 | Login works locally but 401 in production | `BACKEND_URL` wrong in Vercel | Point it at the Render URL (no trailing slash), redeploy |
 | `502` on every `/api/*` call | API asleep or crashed | Check Render logs; free instances cold-start in ~30s |
 | `Target database is not up to date` | pre-deploy step skipped | Run `alembic upgrade head` manually from a Render shell |
@@ -200,7 +202,7 @@ cd codebreakers/backend
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 AUTO_CREATE_SCHEMA=true SECRET_KEY=$(python3 -c "import secrets;print(secrets.token_urlsafe(48))") \
-  uvicorn app:app --host 0.0.0.0 --port 8001 &
+  uvicorn app.main:app --host 0.0.0.0 --port 8001 &
 
 cd ../web && npm install && npm run build
 BACKEND_URL=http://127.0.0.1:8001 npm run start   # serves on 0.0.0.0:3000

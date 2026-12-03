@@ -29,7 +29,7 @@ It contains the full source (frontend, backend, migrations, tests, docs, artwork
 cd backend
 pip install -r requirements.txt
 # preview mode: SQLite file + auto-created schema
-AUTO_CREATE_SCHEMA=true SECRET_KEY=change-me uvicorn app:app --host 0.0.0.0 --port 8001
+AUTO_CREATE_SCHEMA=true SECRET_KEY=change-me uvicorn app.main:app --host 0.0.0.0 --port 8001
 ```
 
 ### 2. Web app (Next.js 15)
@@ -102,7 +102,9 @@ Overview KPIs and mission-performance bars, student creation with CSV import, pe
 ```
 codebreakers/
 ├── backend/
-│   ├── app.py                     # FastAPI + SQLAlchemy API, auth, analytics, audit log, SSE
+│   ├── app/main.py                # FastAPI + SQLAlchemy API, auth, analytics, audit log, SSE
+│   ├── app/__init__.py            # package re-exports (uvicorn app.main:app)
+│   ├── start.sh                   # Render start command: migrate, then boot
 │   ├── game_runtime.py            # safe interpreter + mission worlds + objective checks
 │   ├── models.py / requirements.txt
 │   ├── migrations/                # Alembic (PostgreSQL-ready)
@@ -129,7 +131,7 @@ codebreakers/
 See **[DEPLOYMENT.md](DEPLOYMENT.md)** for the full runbook (`render.yaml` and `web/vercel.json` are committed). In short:
 
 - **Frontend → Vercel.** Set `BACKEND_URL` to the Render service URL. Build `npm run build`, output `.next`.
-- **Backend → Render.** Start command `uvicorn app:app --host 0.0.0.0 --port $PORT`; environment `DATABASE_URL`, `SECRET_KEY`, `CORS_ORIGINS`, and **`AUTO_CREATE_SCHEMA=false`** so Alembic owns the schema (`alembic upgrade head` in the release/pre-deploy step).
+- **Backend → Render.** Root directory `backend`, start command `./start.sh` (runs `alembic upgrade head`, then `uvicorn app.main:app`); environment `DATABASE_URL`, `SECRET_KEY`, `CORS_ORIGINS`, and **`AUTO_CREATE_SCHEMA=false`** so Alembic owns the schema (`alembic upgrade head` in the release/pre-deploy step).
 - **Database → Neon PostgreSQL.** `DATABASE_URL=postgresql+psycopg://…?sslmode=require`.
 
 ## Environment variables
@@ -149,4 +151,3 @@ See **[DEPLOYMENT.md](DEPLOYMENT.md)** for the full runbook (`render.yaml` and `
 - JWT in an HttpOnly, SameSite=Lax cookie set by the Next proxy; admin routes verify the role server-side.
 - Student code is parsed with `ast` and interpreted by the sandboxed runtime described above — `eval`, `exec`, `compile`, subprocess, files, and network are never reachable from student source.
 - Every sensitive admin action is written to the audit log with actor, action, target and detail.
-# Codebreaker

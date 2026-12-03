@@ -2,7 +2,10 @@ from logging.config import fileConfig
 import os
 from sqlalchemy import engine_from_config, pool
 from alembic import context
-from app import Base
+try:
+    from app.main import Base
+except ImportError:
+    from app import Base
 
 config = context.config
 url = os.environ.get("DATABASE_URL", config.get_main_option("sqlalchemy.url"))

@@ -9,12 +9,12 @@ import {
   Gamepad2, Gauge, GitBranch, Globe2, GraduationCap, LayoutDashboard, LockKeyhole,
   LogOut, Map, Menu, Music2, Pause, Play, Plus, Radio, RefreshCw, RotateCcw,
   Search, Settings, Shield, ShieldAlert, ShieldCheck, Sparkles, Terminal,
-  Trophy, Users, Volume2, VolumeX, WandSparkles, X, Zap
+  Trophy, Users, Volume2, VolumeX, WandSparkles, X, Zap, Lightbulb, MessageSquare
 } from "lucide-react";
 import Image from "next/image";
 import { ChangeEvent, FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Mission } from "@/lib/missions";
-import { fallbackMissions, missionBrief } from "@/lib/missions";
+import { commandReference, fallbackMissions, missionBrief } from "@/lib/missions";
 import { previewActions } from "@/lib/safePreview";
 import { makeMissionWorld, runSafeProgram } from "@/lib/pythonEngine";
 
@@ -84,6 +84,8 @@ export default function GameShell(){
   const [output,setOutput]=useState<string[]>(["SYSTEM READY. Awaiting code input."]);
   const [running,setRunning]=useState(false);
   const [showHint,setShowHint]=useState(false);
+  const [hintStep,setHintStep]=useState(0);
+  const [showCommands,setShowCommands]=useState(false);
   const [robotStep,setRobotStep]=useState(0);
   const [worldData,setWorldData]=useState<any>(null);
   const [eggOpen,setEggOpen]=useState(false);
@@ -155,7 +157,7 @@ export default function GameShell(){
       if(a.status==="fulfilled")setAnnouncements(a.value);
       if(s.status==="fulfilled")setStatus(s.value);
       if(d.status==="fulfilled")setDev(d.value);
-      try{const me=await api<User>("/api/auth/me");if(live){setUser(me);setView("dashboard");await loadProgress();}}
+      try{const me=await api<User>("/api/auth/me");if(live&&me&&me.id){setUser(me);setView("dashboard");await loadProgress();}}
       catch{/* unauthenticated visitors land on the access terminal */}
       if(live)setBooting(false);
     });
@@ -220,7 +222,7 @@ export default function GameShell(){
     }
     try{await api(`/api/missions/${mission.id}/start`,{method:"POST",body:"{}"});}catch(e){notify(e instanceof Error?e.message:"Unable to start mission");return;}
     setSelectedMission(mission);setCode(missionBrief[mission.id].starter);
-    setOutput(["SYSTEM READY. Awaiting code input."]);setShowHint(false);setRobotStep(0);setWorldData(makeMissionWorld(mission.id));setView("mission");
+    setOutput(["SYSTEM READY. Awaiting code input."]);setShowHint(false);setHintStep(0);setShowCommands(false);setRobotStep(0);setWorldData(makeMissionWorld(mission.id));setView("mission");
   }
   async function runMission(){
     if(!selectedMission||running)return;
@@ -346,7 +348,7 @@ export default function GameShell(){
           <motion.div key={view} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-5}} transition={{duration:.2}}>
             {view==="dashboard"&&<Dashboard user={user} rank={currentRank} xpProgress={xpProgress} missions={missions} completed={completedCount} nextMission={nextMission} onContinue={()=>nextMission?openMission(nextMission):go("leaderboard")} onGo={go} status={status} progress={progress} announcements={announcements}/>}
             {view==="missions"&&<MissionList missions={missions} progress={progress} user={user} onSelect={openMission}/>}
-            {view==="mission"&&selectedMission&&<MissionPlay mission={selectedMission} code={code} setCode={setCode} output={output} running={running} world={worldData} showHint={showHint} setShowHint={setShowHint} onRun={runMission} onReset={()=>{setCode(missionBrief[selectedMission.id].starter);setOutput(["EDITOR RESET · BYTE IS READY."]);setRobotStep(0);setWorldData(makeMissionWorld(selectedMission.id));}} onBack={()=>go("missions")}/>}
+            {view==="mission"&&selectedMission&&<MissionPlay mission={selectedMission} code={code} setCode={setCode} output={output} running={running} world={worldData} showHint={showHint} setShowHint={setShowHint} hintStep={hintStep} setHintStep={setHintStep} showCommands={showCommands} setShowCommands={setShowCommands} onRun={runMission} onReset={()=>{setCode(missionBrief[selectedMission.id].starter);setOutput(["EDITOR RESET · BYTE IS READY."]);setRobotStep(0);setWorldData(makeMissionWorld(selectedMission.id));}} onBack={()=>go("missions")}/>}
             {view==="map"&&<SystemMap missions={missions} progress={progress} onSelect={openMission}/>}
             {view==="profile"&&<Profile user={user} rank={currentRank} progress={progress} missions={missions} xpProgress={xpProgress} achievements={achievements}/>}
             {view==="leaderboard"&&<Leaderboard rows={leaderboard} mode={leaderMode} setMode={setLeaderMode} currentId={user.id}/>}
@@ -401,10 +403,10 @@ function Metric({icon,label,value,percent,tone}:{icon:React.ReactNode;label:stri
 function MissionList({missions,progress,user,onSelect}:{missions:Mission[];progress:Record<string,any>;user:User;onSelect:(m:Mission)=>void}){
   return <div className="mission-list-wrap"><div className="mission-intro glass surface"><div className="mission-intro-icon"><Terminal size={22}/></div><div><strong>THE PROTOCOLS</strong><p>Each sector teaches a real programming concept. Your code controls BYTE — every command has a consequence.</p></div><div className="mission-count"><b>{Object.values(progress).filter((p:any)=>p.completed).length}</b><span>RESTORED</span></div></div><div className="mission-list">{missions.map((m,index)=>{
     const done=!!progress[m.id]?.completed;const locked=user.role!=="admin"&&!done&&missions.slice(0,index).some(prev=>prev.enabled&&!progress[prev.id]?.completed);const disabled=!m.enabled;
-    return <button key={m.id} onClick={()=>onSelect(m)} disabled={locked||disabled} className={`glass mission-card corner ${locked||disabled?"locked":""}`}><div className="mission-card-top"><span className="mission-number">{m.num}</span><span className={`mission-status ${done?"done":disabled?"offline":locked?"locked":"ready"}`}>{done?<><CheckCircle2 size={13}/> RESTORED</>:disabled?"OFFLINE":locked?<><LockKeyhole size={12}/> LOCKED</>:"READY"}</span></div><h3>{m.title}</h3><p>{missionBrief[m.id]?.desc}</p><div className="mission-meta"><span className="badge">{m.concept}</span><span><Zap size={12}/>{m.xp} XP</span></div></button>;
+    return <button key={m.id} onClick={()=>onSelect(m)} disabled={locked||disabled} className={`glass mission-card corner ${locked||disabled?"locked":""}`}><div className="mission-card-top"><span className="mission-number">{m.num}</span><span className={`mission-status ${done?"done":disabled?"offline":locked?"locked":"ready"}`}>{done?<><CheckCircle2 size={13}/> RESTORED</>:disabled?"OFFLINE":locked?<><LockKeyhole size={12}/> LOCKED</>:"READY"}</span></div><h3>{m.title}</h3><p>{missionBrief[m.id]?.desc ?? "New protocol detected."}</p><div className="mission-meta"><span className="badge">{m.concept}</span><span><Zap size={12}/>{m.xp} XP</span></div></button>;
   })}</div><p className="small-note mission-footnote"><ShieldCheck size={13}/> Submitted code is parsed and checked against a strict allowlist. It is never executed on the server.</p></div>;
 }
-function MissionPlay({mission,code,setCode,output,running,world,showHint,setShowHint,onRun,onReset,onBack}:{mission:Mission;code:string;setCode:(v:string)=>void;output:string[];running:boolean;world:any;showHint:boolean;setShowHint:(v:boolean)=>void;onRun:()=>void;onReset:()=>void;onBack:()=>void}){
+function MissionPlay({mission,code,setCode,output,running,world,showHint,setShowHint,hintStep,setHintStep,showCommands,setShowCommands,onRun,onReset,onBack}:{mission:Mission;code:string;setCode:(v:string)=>void;output:string[];running:boolean;world:any;showHint:boolean;setShowHint:(v:boolean)=>void;hintStep:number;setHintStep:(v:number)=>void;showCommands:boolean;setShowCommands:(v:boolean)=>void;onRun:()=>void;onReset:()=>void;onBack:()=>void}){
   const brief=missionBrief[mission.id];
   const grid:any=world||{w:7,h:5,robot:{x:0,y:2,dir:0},walls:[],enemies:[],items:[],door:null,pylons:[],goal:{x:6,y:2}};
   const directionGlyph=["→","↓","←","↑"][grid.robot?.dir??0];
@@ -421,8 +423,8 @@ function MissionPlay({mission,code,setCode,output,running,world,showHint,setShow
       {hasRobot?<div className={`byte-avatar dir-${grid.robot.dir??0}`} title="BYTE"><Image src="/assets/byte.png" alt="BYTE" width={64} height={64}/></div>:isGoal?<DoorOpen size={17}/>:item?<Zap size={15} className="amber"/>:enemy?<ShieldAlert size={15} className="red"/>:pylon?<Cpu size={15} className={pylon.powered?"cyan":"dim"}/>:isDoor?<LockKeyhole size={14}/>:null}
     </div>;
   });
-  const logs=output.filter(line=>!line.includes("MISSION COMPLETE")&&!line.includes("BLOCKED")&&!line.includes("CONNECTION"));
-  const lastLog=logs.length?logs[logs.length-1]:"Waiting for your first command.";
+  const logs=output.filter(line=>!/MISSION COMPLETE|BLOCKED|CONNECTION|^SYSTEM READY|^CODE PARSED|^CONNECTING/.test(line));
+  const lastLog=logs.length?logs[logs.length-1]:brief.briefing;
   return <div className="mission-view">
     <div className="mission-topbar"><button className="back-button" onClick={onBack}><ArrowLeft size={15}/> MISSION BOARD</button><div className="mission-heading"><div className="eyebrow">MISSION {mission.num} · {mission.concept}</div><h1>{mission.title}</h1></div><div className="mission-run-chip"><span className="live-dot"/> TRAINING INSTANCE</div></div>
     <div className="mission-play">
@@ -430,10 +432,48 @@ function MissionPlay({mission,code,setCode,output,running,world,showHint,setShow
         <div className="tile-world" role="img" aria-label={`Field simulation, BYTE facing ${directionGlyph} at column ${(grid.robot?.x??0)+1} of ${grid.w}`} style={{gridTemplateColumns:`repeat(${grid.w},1fr)`,gridTemplateRows:`repeat(${grid.h},1fr)`}}>{cells}</div>
         <div className="world-bottom"><span><span className="legend-cyan"/> BYTE {directionGlyph}</span><span><span className="legend-gold"/> OBJECTIVE</span><span>GRID {String(grid.w).padStart(2,"0")} × {String(grid.h).padStart(2,"0")}</span><span>ENERGY {grid.energy??0}</span></div>
         <div className="chat-line"><span className="bot"><Image src="/assets/byte.png" alt="BYTE robot" width={34} height={34} className="bot-img"/></span><span><b>BYTE:</b> {lastLog}</span></div>
+        <details className="byte-briefing">
+          <summary><MessageSquare size={13}/> BYTE'S BRIEFING</summary>
+          <p>{brief.briefing}</p>
+        </details>
       </section>
-      <section className="mission-side"><div className="glass mission-brief"><div className="eyebrow">PRIMARY OBJECTIVE</div><p>{brief.goal}</p><div className="brief-reward"><span><Zap size={12}/>{mission.xp} XP</span><span><Clock3 size={12}/> No time limit</span></div></div>
-        <div className="glass editor-panel"><div className="editor-toolbar"><span><Terminal size={13}/> CODE TERMINAL · PYTHON</span><span><i className="terminal-dot red-dot"/><i className="terminal-dot amber-dot"/><i className="terminal-dot green-dot"/></span></div><CodeEditor value={code} onChange={setCode}/><div className="editor-actions"><Button onClick={onRun} disabled={running}>{running?<><RefreshCw size={14} className="spin"/> RUNNING…</>:<><Play size={14} fill="currentColor"/> RUN CODE</>}</Button><button className={`icon-action ${showHint?"active":""}`} title="Toggle hint" onClick={()=>setShowHint(!showHint)}><CircleHelp size={16}/> HINT</button><button className="icon-action" title="Reset code" onClick={onReset}><RotateCcw size={15}/> RESET</button></div><div className="output" aria-live="polite"><div className="output-title">SYSTEM OUTPUT <span>{running?"VALIDATING":"READY"}</span></div>{output.map((line,i)=><div key={`${i}-${line}`} className={line.includes("COMPLETE")||line.includes("VERIFIED")?"output-success":line.includes("ERROR")||line.includes("BLOCKED")?"output-error":""}>{line}</div>)}</div></div>
-        {showHint&&<div className="hint-box"><Sparkles size={14}/><span><b>BYTE'S HINT:</b> {brief.hint}</span></div>}
+      <section className="mission-side">
+        <div className="glass mission-brief">
+          <div className="eyebrow">PRIMARY OBJECTIVE</div>
+          <p>{brief.goal}</p>
+          <div className="brief-reward"><span><Zap size={12}/>{mission.xp} XP</span><span><Clock3 size={12}/> No time limit</span></div>
+        </div>
+
+        <div className="glass teach-panel">
+          <div className="teach-head"><Lightbulb size={15}/><b>WHAT YOU ARE LEARNING · {mission.concept}</b></div>
+          <p>{brief.teach}</p>
+          <button className="text-link" onClick={()=>setShowCommands(!showCommands)}>
+            <Terminal size={13}/> {showCommands?"HIDE":"SHOW"} COMMAND REFERENCE <ChevronRight size={13} className={showCommands?"rot-90":""}/>
+          </button>
+          {showCommands&&<dl className="cmd-list">{commandReference.map(c=>
+            <div key={c.name} className="cmd-row"><dt><code>{c.syntax}</code></dt><dd>{c.what}</dd></div>)}</dl>}
+        </div>
+
+        <div className="glass editor-panel">
+          <div className="editor-toolbar"><span><Terminal size={13}/> CODE TERMINAL · PYTHON</span><span><i className="terminal-dot red-dot"/><i className="terminal-dot amber-dot"/><i className="terminal-dot green-dot"/></span></div>
+          <CodeEditor value={code} onChange={setCode}/>
+          <div className="editor-actions">
+            <Button onClick={onRun} disabled={running}>{running?<><RefreshCw size={14} className="spin"/> RUNNING…</>:<><Play size={14} fill="currentColor"/> RUN CODE</>}</Button>
+            <button className={`icon-action ${showHint?"active":""}`} title="Reveal the next hint" onClick={()=>{setShowHint(true);setHintStep(Math.min(brief.hints.length,hintStep+1));}}><CircleHelp size={16}/> HINT {hintStep>0&&<span className="hint-count">{Math.min(hintStep,brief.hints.length)}/{brief.hints.length}</span>}</button>
+            <button className="icon-action" title="Reset code" onClick={()=>{onReset();setHintStep(0);setShowHint(false);}}><RotateCcw size={15}/> RESET</button>
+          </div>
+          <div className="output" aria-live="polite"><div className="output-title">SYSTEM OUTPUT <span>{running?"VALIDATING":"READY"}</span></div>{output.map((line,i)=><div key={`${i}-${line}`} className={line.includes("COMPLETE")||line.includes("VERIFIED")?"output-success":line.includes("ERROR")||line.includes("BLOCKED")?"output-error":""}>{line}</div>)}</div>
+        </div>
+
+        {showHint&&hintStep>0&&<div className="hint-box hint-ladder" aria-live="polite">
+          <Sparkles size={14}/>
+          <div>
+            <b>BYTE'S HINT {Math.min(hintStep,brief.hints.length)} OF {brief.hints.length}</b>
+            {brief.hints.slice(0,Math.min(hintStep,brief.hints.length)).map((h,idx)=>
+              <p key={idx} className={idx===Math.min(hintStep,brief.hints.length)-1?"hint-current":""}>{h}</p>)}
+            <small className="hint-note">Hints do not cost XP — but finishing without them earns the <b>Independent</b> achievement.</small>
+          </div>
+        </div>}
         <div className="validator-note"><ShieldCheck size={13}/> Server validates syntax and objective; source code is never executed server-side.</div>
       </section>
     </div>
